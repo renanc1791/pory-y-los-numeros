@@ -120,6 +120,7 @@ body{
   background:var(--sun);color:var(--ink);box-shadow:0 6px 0 var(--sun-dark);
 }
 .big-btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--sun-dark)}
+.other-game{display:inline-block;margin-top:10px;font-size:19px}
 .link-btn{margin-top:12px;font-family:inherit;font-weight:700;font-size:18px;background:none;border:none;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:6px 10px}
 .rotate{
   position:fixed;z-index:6;left:50%;transform:translateX(-50%);
@@ -188,6 +189,7 @@ body{
       <div class="row" id="hatRow"></div>
       <div class="row" id="palRow"></div>
     </details>
+    <a class="link-btn other-game" id="otherGame" href="rizo-veloz/">Cambiar de juego: Rizo Veloz</a>
     <p class="hint" id="hintText">Flechas para caminar · Espacio para saltar y subir escaleras · Abajo para bajar y entrar a los tubos</p>
   </div>
 </div>
@@ -1037,6 +1039,13 @@ paintSound();
 const titleScreen = document.getElementById('titleScreen'), winScreen = document.getElementById('winScreen');
 const controls = document.getElementById('controls'), rotateHint = document.getElementById('rotateHint');
 const levelList = document.getElementById('levelList');
+/* Enlace al otro juego: en GitHub Pages o en la PC va a la carpeta rizo-veloz/; en la vista previa de Claude, a su página */
+(() => {
+  const a = document.getElementById('otherGame');
+  const local = location.protocol === 'file:' || /github\.io$|^localhost$|^127\./.test(location.hostname);
+  if (!local) { a.href = 'https://claude.ai/artifact/DJVGjzcCj64SDRJ7qqb29t'; a.target = '_blank'; a.rel = 'noopener'; }
+  else if (location.protocol === 'file:') a.href = 'rizo-veloz/index.html';
+})();
 if (isTouch) document.getElementById('hintText').textContent = 'Usa los botones para caminar y saltar. Mantén saltar para subir escaleras; la flecha de abajo entra a los tubos.';
 
 function badgeStyle(n) {
