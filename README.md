@@ -12,5 +12,5 @@ Abre `index.html` en el navegador, o entra a la versión publicada en GitHub Pag
 
 ## Versiones
 
-- `main`: versión estable con 4 niveles (Pradera, Playa, Montaña y Noche).
+- `main`: versión estable con 10 niveles, del 1 al 20, agrupando los bloques en columnas de 5.
 - Las versiones nuevas llegan por pull request desde su propia rama.
