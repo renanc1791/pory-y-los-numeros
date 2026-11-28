@@ -63,6 +63,7 @@ body{
   display:grid;place-items:center;box-shadow:0 4px 0 rgba(42,31,79,.25);
 }
 .ctl.jump{width:104px;height:104px;background:rgba(255,170,40,.8)}
+.ctl.small{width:68px;height:68px}
 .ctl.active{background:rgba(74,47,196,.9);transform:scale(.93)}
 .ctl.jump.active{background:rgba(214,130,0,.95)}
 
@@ -85,6 +86,13 @@ body{
 .diff-labels button.on{opacity:1;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .diff-labels button:focus-visible{outline:3px solid var(--sun);border-radius:6px}
 .diff-note{flex-basis:100%;font-size:14px;opacity:.75;line-height:1.25}
+.custom{margin-top:12px;background:#fff;border:3px solid var(--panel-edge);border-radius:18px;padding:6px 12px;text-align:left}
+.custom summary{cursor:pointer;font-weight:800;font-size:18px;padding:4px 0}
+.custom .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.custom .row b{font-size:15px;min-width:76px}
+.pick{font-family:inherit;font-weight:700;font-size:15px;color:var(--ink);background:var(--panel);border:2px solid var(--panel-edge);border-radius:999px;padding:4px 12px 2px;cursor:pointer}
+.pick.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.pick:focus-visible,.custom summary:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .card h1{margin:0;font-size:clamp(38px,8vw,62px);line-height:.95;color:var(--accent);text-wrap:balance}
 .card h1 small{display:block;font-size:.42em;color:var(--ink);margin-top:6px}
 .card p{margin:10px auto 0;font-size:18px;line-height:1.35;max-width:36ch}
@@ -112,6 +120,7 @@ body{
   background:var(--sun);color:var(--ink);box-shadow:0 6px 0 var(--sun-dark);
 }
 .big-btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--sun-dark)}
+.other-game{display:inline-block;margin-top:10px;font-size:19px}
 .link-btn{margin-top:12px;font-family:inherit;font-weight:700;font-size:18px;background:none;border:none;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:6px 10px}
 .rotate{
   position:fixed;z-index:6;left:50%;transform:translateX(-50%);
@@ -148,6 +157,9 @@ body{
     <button class="ctl" id="btnL" aria-label="Caminar a la izquierda">
       <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12l8 8" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
+    <button class="ctl small" id="btnD" aria-label="Bajar o entrar al tubo">
+      <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l8 8 8-8" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
     <button class="ctl" id="btnR" aria-label="Caminar a la derecha">
       <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
@@ -162,9 +174,9 @@ body{
     <div class="diff">
       <b>Dificultad</b>
       <div class="diff-track">
-        <input type="range" id="diffRange" min="0" max="2" step="1" value="1" aria-label="Dificultad" aria-valuetext="Normal">
+        <input type="range" id="diffRange" min="0" max="3" step="1" value="1" aria-label="Dificultad" aria-valuetext="Normal">
         <div class="diff-labels" id="diffLabels">
-          <button data-d="0">Fácil</button><button data-d="1">Normal</button><button data-d="2">Difícil</button>
+          <button data-d="0">Fácil</button><button data-d="1">Normal</button><button data-d="2">Difícil</button><button data-d="3">Experto</button>
         </div>
       </div>
       <div class="diff-note" id="diffNote"></div>
@@ -172,7 +184,13 @@ body{
     <h1>Pory <small>y los Números</small></h1>
     <p>Elige un nivel. Junta bloques para crecer y abre las puertas de números.</p>
     <div class="levels" id="levelList"></div>
-    <p class="hint" id="hintText">Flechas para caminar · Espacio para saltar</p>
+    <details class="custom" id="customBox">
+      <summary>Personaliza a Pory</summary>
+      <div class="row" id="hatRow"></div>
+      <div class="row" id="palRow"></div>
+    </details>
+    <a class="link-btn other-game" id="otherGame" href="rizo-veloz/">Cambiar de juego: Rizo Veloz</a>
+    <p class="hint" id="hintText">Flechas para caminar · Espacio para saltar y subir escaleras · Abajo para bajar y entrar a los tubos</p>
   </div>
 </div>
 
@@ -255,6 +273,16 @@ const THEMES = {
     dirt: '#7a7aa8', dot: '#64649a', top: '#cfcff2', topHi: '#efefff', under: '#20204a', night: true },
 };
 
+/* Detalles extra de algunos temas: tubos, puentes y salas secretas */
+THEMES.nieve.snowCaps = true;
+THEMES.dulces.pipe = '#ff6fb0'; THEMES.dulces.pipeDark = '#b8327a'; THEMES.dulces.bridge = '#7d4a3a';
+THEMES.espacio.pipe = '#9aa0bd'; THEMES.espacio.pipeDark = '#5b5f7a';
+THEMES.volcan.pipe = '#7d6d73'; THEMES.volcan.pipeDark = '#483c41'; THEMES.volcan.bridge = '#5d4d52';
+THEMES.cueva = { skyTop: '#1f1830', skyBot: '#3a2c4f', sun: '#000', far: '#2c2240', farBase: 0, farAmp: 0, near: '#3a2c50',
+  dirt: '#5a4a6a', dot: '#4a3a5a', top: '#7a6a90', topHi: '#9a8ab0', under: '#1a1426', cave: true };
+THEMES.marina = { skyTop: '#0f3f6e', skyBot: '#2f8fc4', sun: '#000', far: '#0e3a63', farBase: 0, farAmp: 0, near: '#16507f',
+  dirt: '#c9b07a', dot: '#b0975f', top: '#e8d49c', topHi: '#f6e8bf', under: '#0a2a48', cave: true, pipe: '#ff8c1a', pipeDark: '#b95600' };
+
 /* Dificultad: velocidad de los Grumis, si Pory pierde bloques y Grumis extra */
 const DIFFS = [
   { label: 'Fácil', enemySpeed: 35, loseBlock: false, extra: false, lostLife: 0,
@@ -263,369 +291,417 @@ const DIFFS = [
     note: 'Si un Grumi toca a Pory, se le cae un bloque y puede atraparlo.' },
   { label: 'Difícil', enemySpeed: 90, loseBlock: true, extra: true, lostLife: 4,
     note: 'Más Grumis y más rápidos. El bloque que se cae desaparece a los 4 segundos.' },
+  { label: 'Experto', enemySpeed: 110, loseBlock: true, extra: true, lostLife: 2.5, hop: true,
+    note: 'Para niños grandes: Grumis saltarines y muy rápidos. El bloque que se cae dura muy poco.' },
 ];
 let diffIdx = 1;
-try { const d = +localStorage.getItem('pory-diff'); if (d >= 0 && d <= 2 && localStorage.getItem('pory-diff') !== null) diffIdx = d; } catch (e) {}
+try { const d = +localStorage.getItem('pory-diff'); if (d >= 0 && d <= 3 && localStorage.getItem('pory-diff') !== null) diffIdx = d; } catch (e) {}
 const DIFF = () => DIFFS[diffIdx];
 
+/* Sala secreta: se entra por un tubo y se sale por otro más adelante en el mapa principal */
+function secretRoom(theme, boxValue) {
+  return { cols: 34, theme, build(L) {
+    L.ground(0, 33);
+    L.solid(0, 0, 9); L.solid(33, 0, 9);
+    L.pipe('in', 2, 2, null);
+    L.stars(6, 10, 8);
+    L.tower(12, 1); L.tower(13, 2); L.tower(14, 3); L.tower(15, 4);
+    L.star(12, 7); L.star(13, 6); L.star(14, 5); L.star(15, 4);
+    L.ladder(17, 2, 9); L.high(18, 26); L.stars(18, 26, 1);
+    L.box(21, 5, boxValue || 1);
+    L.stars(22, 25, 8);
+    L.pipe('out', 29, 2, 'main:salida');
+  } };
+}
+
+/*
+  Tres pisos por mapa: suelo (fila 10), medio (puentes en la fila 6) y alto (puentes en la fila 2).
+  Se sube con escaleras, resortes, escalones y torres de números.
+*/
 const LEVELS = [
-  { name: 'Pradera', theme: 'pradera', max: 5, cols: 126, build(L) {
-    L.ground(0, 32);
-    L.sign(4, ['Golpea la caja', 'con la cabeza'], 'Salta y golpea la caja amarilla con la cabeza.');
-    L.star(6, 8); L.star(7, 8); L.star(8, 8);
-    L.box(11, 5);
-    L.sign(15, ['Salta encima', 'de los Grumis'], 'Salta encima de los Grumis.');
-    L.enemy(19);
-    L.gate(24, 2);
-    L.star(27, 7); L.star(28, 6); L.star(29, 7);
-    L.solid(30, 9, 9); L.solid(31, 8, 9); L.solid(32, 7, 9);
-    L.star(33, 5); L.star(34, 5);
-    L.ground(35, 62);
-    L.solid(35, 8, 9); L.solid(36, 9, 9);
-    L.cp(39);
-    L.box(43, 5);
-    L.star(45, 8); L.star(46, 8);
-    L.enemy(47);
-    L.plus(49, 8);
-    L.box(52, 5);
-    L.enemy(55);
-    L.gate(58, 4);
-    L.star(60, 8);
-    L.sign(61, ['¡Cuidado!', 'Salta el hueco'], '¡Cuidado! Salta por las cajas.');
-    L.plat(64, 8, 3); L.plat(68, 7, 2);
-    L.star(64, 6); L.star(65, 6); L.star(66, 6); L.star(68, 5); L.star(69, 5);
-    L.ground(72, 125);
-    L.cp(74);
-    L.enemy(81);
-    L.box(84, 5);
-    L.star(86, 8); L.star(87, 8); L.star(88, 8);
-    L.solid(90, 9, 9); L.solid(91, 8, 9); L.solid(92, 9, 9);
-    L.star(91, 6);
-    L.enemy(96);
-    L.enemyH(41); L.enemyH(78);
-    L.plus(97, 8);
-    L.gate(100, 5);
-    L.star(104, 8); L.star(105, 7); L.star(106, 6); L.star(107, 6); L.star(108, 7); L.star(109, 8);
-    L.solid(125, 0, 9);
-    L.finish(113);
+  { name: 'Pradera', theme: 'pradera', max: 5, goal: 'casa', rooms: {
+    main: { cols: 130, build(L) {
+      L.ground(0, 37);
+      L.sign(4, ['Golpea la caja', 'con la cabeza'], 'Salta y golpea la caja amarilla con la cabeza.');
+      L.stars(6, 8, 8);
+      L.box(11, 5);
+      L.sign(15, ['Salta encima', 'de los Grumis'], 'Salta encima de los Grumis.');
+      L.enemy(19);
+      L.gate(23, 2);
+      L.ladder(26, 6, 9); L.mid(27, 33); L.stars(27, 33, 5); L.plus(31, 5);
+      L.tower(35, 1); L.tower(36, 2); L.tower(37, 3);
+      L.bridge(38, 41, 7); L.stars(38, 41, 5);
+      L.ground(42, 70);
+      L.tower(42, 3); L.tower(43, 2); L.tower(44, 1);
+      L.cp(46);
+      L.box(49, 5);
+      L.sign(51, ['Párate en el tubo', 'y pulsa abajo'], 'Párate en el tubo verde y pulsa abajo para entrar a un lugar secreto.');
+      L.pipe('entrada', 53, 2, 'secreta:in');
+      L.pipe('salida', 58, 2);
+      L.enemy(62);
+      L.plus(64, 8);
+      L.box(66, 5);
+      L.gate(68, 4);
+      L.plat(72, 8, 2); L.plat(75, 7, 2);
+      L.star(72, 6); L.star(73, 6); L.star(75, 5); L.star(76, 5);
+      L.ground(78, 129);
+      L.cp(80);
+      L.spring(83); L.high(84, 92); L.stars(84, 92, 1);
+      L.enemy(87); L.box(90, 5);
+      L.ladder(95, 6, 9); L.mid(96, 100); L.stars(96, 100, 5);
+      L.enemy(98);
+      L.plus(102, 8);
+      L.gate(105, 5);
+      L.star(108, 8); L.star(109, 7); L.star(110, 6); L.star(111, 6); L.star(112, 7); L.star(113, 8);
+      L.solid(129, 0, 9);
+      L.finish(117);
+    } },
+    secreta: secretRoom('cueva'),
   } },
-  { name: 'Playa', theme: 'playa', max: 6, cols: 140, build(L) {
-    L.ground(0, 30);
-    L.sign(4, ['Salta en el', 'resorte rojo'], 'Salta en el resorte rojo para volar alto.');
-    L.spring(8);
-    L.star(9, 3); L.star(10, 2); L.star(12, 3);
-    L.solid(11, 4, 9);
-    L.box(15, 5); L.box(17, 5);
-    L.enemy(21);
-    L.gate(25, 3);
-    L.star(27, 8); L.star(28, 8); L.star(29, 8);
-    L.star(31, 6); L.star(32, 5); L.star(33, 6);
-    L.ground(34, 60);
-    L.cp(36);
-    L.plus(40, 8);
-    L.enemy(44);
-    L.box(47, 5);
-    L.spring(51);
-    L.star(51, 2); L.star(52, 2); L.star(53, 2);
-    L.enemy(55);
-    L.gate(58, 5);
-    L.plat(62, 8, 2); L.plat(65, 7, 2); L.plat(68, 8, 2);
-    L.star(62, 6); L.star(63, 6); L.star(65, 5); L.star(66, 5); L.star(68, 6); L.star(69, 6);
-    L.ground(71, 139);
-    L.cp(73);
-    L.enemy(78);
-    L.box(81, 5);
-    L.enemy(85);
-    L.plus(88, 8);
-    L.solid(92, 9, 9); L.solid(93, 8, 9); L.solid(94, 7, 9); L.solid(95, 7, 9); L.solid(96, 8, 9); L.solid(97, 9, 9);
-    L.star(94, 5); L.star(95, 5);
-    L.enemy(101);
-    L.enemyH(38); L.enemyH(90);
-    L.sign(103, ['¡Otro', 'resorte!'], '¡Usa el resorte para pasar la pared!');
-    L.spring(105);
-    L.star(106, 2); L.star(107, 1); L.star(108, 2);
-    L.solid(108, 4, 9);
-    L.gate(112, 6);
-    L.star(115, 8); L.star(116, 7); L.star(117, 6); L.star(118, 7); L.star(119, 8);
-    L.solid(139, 0, 9);
-    L.finish(123);
+  { name: 'Playa', theme: 'playa', max: 6, goal: 'arena', rooms: {
+    main: { cols: 144, hazard: 'water', build(L) {
+      L.ground(0, 20);
+      L.sign(4, ['Salta en el', 'resorte rojo'], 'Salta en el resorte rojo para volar alto.');
+      L.spring(8); L.high(9, 16); L.stars(9, 16, 1);
+      L.box(13, 5); L.box(15, 5);
+      L.enemy(18);
+      L.gate(20, 3);
+      L.bridge(21, 30, 9); L.mid(23, 28); L.stars(23, 28, 5);
+      L.enemy(26, 9);
+      L.ground(31, 64);
+      L.cp(33);
+      L.plus(37, 8);
+      L.solid(40, 9, 9); L.solid(41, 8, 9); L.solid(42, 7, 9);
+      for (let x = 43; x <= 48; x++) L.solid(x, 6, 9);
+      L.box(45, 2);
+      L.ladder(47, 2, 5); L.high(48, 54); L.stars(48, 54, 1);
+      L.solid(49, 7, 9); L.solid(50, 8, 9); L.solid(51, 9, 9);
+      L.pipe('entrada', 55, 2, 'secreta:in');
+      L.pipe('salida', 59, 2);
+      L.gate(63, 5);
+      L.plat(67, 8, 2); L.plat(70, 6, 2); L.plat(73, 8, 2);
+      L.star(67, 6); L.star(68, 6); L.star(70, 4); L.star(71, 4); L.star(73, 6); L.star(74, 6);
+      L.ground(76, 143);
+      L.cp(78);
+      L.ladder(81, 6, 9); L.mid(82, 92); L.box(85, 2);
+      L.ladder(88, 2, 5); L.high(89, 96); L.stars(89, 96, 1);
+      L.enemy(84); L.enemy(90);
+      L.box(94, 5);
+      L.plus(99, 8);
+      L.gate(102, 6);
+      L.star(105, 8); L.star(106, 7); L.star(107, 6); L.star(108, 6); L.star(109, 7); L.star(110, 8);
+      L.solid(143, 0, 9);
+      L.finish(114);
+    } },
+    secreta: secretRoom('marina'),
   } },
-  { name: 'Montaña', theme: 'nieve', max: 7, cols: 136, build(L) {
-    L.ground(0, 24);
-    L.sign(3, ['¡Llega al 7!', 'Es un arcoíris'], 'En este nivel puedes llegar al siete. ¡El siete es un arcoíris!');
-    L.box(7, 5); L.box(9, 5);
-    L.star(12, 8); L.star(13, 8);
-    L.enemy(15);
-    L.plus(18, 8);
-    L.gate(21, 4);
-    L.star(24, 7); L.star(25, 6); L.star(26, 6);
-    L.ground(27, 48);
-    L.cp(29);
-    L.enemy(33);
-    L.box(36, 5);
-    L.enemy(39);
-    L.spring(42);
-    L.star(43, 2); L.star(44, 1); L.star(45, 2);
-    L.solid(45, 3, 9);
-    L.box(47, 5);
-    L.plat(50, 8, 2); L.plat(53, 7, 2); L.plat(56, 8, 2);
-    L.star(50, 6); L.star(51, 6); L.star(53, 5); L.star(54, 5); L.star(56, 6); L.star(57, 6);
-    L.ground(59, 135);
-    L.cp(61);
-    L.gate(64, 6);
-    L.enemy(68); L.enemy(72);
-    L.box(74, 5);
-    L.enemy(77);
-    L.plus(80, 8);
-    L.solid(83, 9, 9); L.solid(84, 8, 9); L.solid(85, 7, 9); L.solid(86, 8, 9); L.solid(87, 9, 9);
-    L.star(85, 5);
-    L.spring(90);
-    L.star(91, 1); L.star(92, 1);
-    L.solid(93, 3, 9);
-    L.enemy(97);
-    L.enemyH(31); L.enemyH(70); L.enemyH(99);
-    L.gate(101, 7);
-    L.star(104, 8); L.star(105, 7); L.star(106, 6); L.star(107, 6); L.star(108, 7); L.star(109, 8);
-    L.solid(135, 0, 9);
-    L.finish(114);
+  { name: 'Montaña', theme: 'nieve', max: 7, goal: 'iglu', ice: true, rooms: {
+    main: { cols: 144, build(L) {
+      L.ground(0, 26);
+      L.sign(3, ['¡Hielo!', 'Pory resbala'], 'Cuidado, el hielo resbala. ¡Y llega al siete, el arcoíris!');
+      L.box(7, 5); L.box(9, 5);
+      L.enemy(14);
+      L.plus(17, 8);
+      L.gate(21, 4);
+      L.solid(24, 9, 9); L.solid(25, 8, 9); L.solid(26, 7, 9);
+      for (let x = 27; x <= 36; x++) L.solid(x, 6, 9);
+      L.box(28, 2);
+      L.ladder(30, 2, 5); L.high(31, 40); L.stars(31, 40, 1);
+      L.stars(32, 36, 5);
+      L.solid(37, 7, 9); L.solid(38, 8, 9); L.solid(39, 9, 9);
+      L.ground(27, 57);
+      L.cp(42);
+      L.enemy(45);
+      L.spring(48); L.high(49, 56); L.stars(49, 56, 1);
+      L.box(50, 5);
+      L.solid(53, 4, 9);
+      L.bridge(58, 60, 9);
+      L.ground(61, 143);
+      L.pipe('entrada', 63, 2, 'secreta:in');
+      L.pipe('salida', 68, 2);
+      L.gate(72, 6);
+      L.enemy(76); L.enemy(80);
+      L.ladder(81, 6, 9); L.plat(82, 6, 4); L.box(84, 2);
+      L.plat(88, 2, 4); L.stars(88, 91, 1);
+      L.plus(95, 8);
+      L.enemy(97);
+      L.gate(101, 7);
+      L.star(104, 8); L.star(105, 7); L.star(106, 6); L.star(107, 6); L.star(108, 7); L.star(109, 8);
+      L.solid(143, 0, 9);
+      L.finish(112);
+    } },
+    secreta: secretRoom('cueva'),
   } },
-  { name: 'Noche', theme: 'noche', max: 7, cols: 140, build(L) {
-    // Puertas exactas: hay que tener justo ese número. Los +1 y −1 de la fila 5 vuelven a aparecer.
-    L.ground(0, 40);
-    L.sign(3, ['Puertas justas:', 'usa +1 y −1'], 'En la noche las puertas piden el número justo. Usa más uno y menos uno.');
-    L.box(6, 5); L.box(8, 5); L.box(10, 5);
-    L.star(13, 8); L.star(14, 8);
-    L.enemy(15);
-    L.plusR(17, 5); L.minusR(19, 5);
-    L.gate(22, 3, true);
-    L.star(24, 7); L.star(25, 6); L.star(26, 7);
-    L.cp(27);
-    L.box(30, 5); L.box(32, 5);
-    L.enemy(34);
-    L.plusR(35, 5); L.minusR(37, 5);
-    L.gate(39, 5, true);
-    L.star(41, 6); L.star(42, 5);
-    L.ground(43, 76);
-    L.spring(46);
-    L.star(47, 2); L.star(48, 1);
-    L.solid(49, 3, 9);
-    L.cp(52);
-    L.box(55, 5); L.box(57, 5);
-    L.enemy(60); L.enemyH(63);
-    L.plusR(66, 5); L.minusR(68, 5);
-    L.gate(71, 6, true);
-    L.star(73, 8); L.star(74, 8);
-    L.plat(78, 8, 2); L.plat(81, 7, 2); L.plat(84, 8, 2);
-    L.star(78, 6); L.star(79, 6); L.star(81, 5); L.star(82, 5); L.star(84, 6); L.star(85, 6);
-    L.ground(87, 139);
-    L.cp(89);
-    L.enemy(93); L.enemyH(97);
-    L.box(95, 5);
-    L.plusR(100, 5); L.minusR(102, 5);
-    L.gate(105, 7, true);
-    L.star(108, 8); L.star(109, 7); L.star(110, 6); L.star(111, 7); L.star(112, 8);
-    L.solid(139, 0, 9);
-    L.finish(116);
+  { name: 'Noche', theme: 'noche', max: 7, goal: 'observatorio', rooms: {
+    main: { cols: 144, build(L) {
+      // Puertas justas: hay que tener justo ese número. Los +1 y −1 vuelven a aparecer.
+      L.ground(0, 44);
+      L.sign(3, ['Puertas justas:', 'usa +1 y −1'], 'En la noche las puertas piden el número justo. Usa más uno y menos uno.');
+      L.box(6, 5); L.box(8, 5); L.box(10, 5);
+      L.star(12, 8); L.star(13, 8);
+      L.enemy(15);
+      L.plusR(17, 5); L.minusR(19, 5);
+      L.gate(22, 3, true);
+      L.cp(24);
+      L.tower(27, 2); L.tower(28, 4); L.bridge(29, 31, 6); L.tower(32, 4); L.tower(33, 2);
+      L.stars(29, 31, 5);
+      L.ladder(35, 2, 9); L.high(36, 41); L.stars(36, 41, 1);
+      L.box(37, 5); L.box(39, 5);
+      L.plusR(40, 5); L.minusR(41, 5);
+      L.gate(43, 5, true);
+      L.ground(47, 84);
+      L.spring(50); L.high(51, 58); L.stars(51, 58, 1);
+      L.solid(54, 4, 9);
+      L.cp(60);
+      L.pipe('entrada', 62, 2, 'secreta:in');
+      L.box(66, 5); L.box(68, 5);
+      L.pipe('salida', 70, 2);
+      L.enemy(73); L.enemyH(76);
+      L.plusR(78, 5); L.minusR(80, 5);
+      L.gate(82, 6, true);
+      L.plat(87, 8, 2); L.plat(90, 6, 2); L.plat(93, 8, 2);
+      L.star(87, 6); L.star(88, 6); L.star(90, 4); L.star(91, 4); L.star(93, 6); L.star(94, 6);
+      L.ground(96, 143);
+      L.ladder(98, 6, 9); L.mid(99, 106); L.stars(99, 106, 5);
+      L.enemy(102, 6);
+      L.enemy(101); L.enemyH(105);
+      L.box(108, 5);
+      L.plusR(110, 5); L.minusR(112, 5);
+      L.gate(115, 7, true);
+      L.star(118, 8); L.star(119, 7); L.star(120, 6); L.star(121, 7); L.star(122, 8);
+      L.solid(143, 0, 9);
+      L.finish(124);
+    } },
+    secreta: secretRoom('cueva'),
   } },
-  { name: 'Bosque', theme: 'bosque', start: 5, max: 9, cols: 130, build(L) {
-    L.ground(0, 28);
-    L.sign(3, ['Del 6 en adelante', 'Pory hace columnas'], 'Cuando Pory pasa del cinco, sus bloques forman columnas de cinco. ¡Así es más fácil contar!');
-    L.box(7, 5, 1);
-    L.star(9, 8); L.star(10, 8);
-    L.enemy(13);
-    L.plus(16, 8, 1);
-    L.gate(19, 7);
-    L.star(21, 8); L.star(22, 8); L.star(23, 8);
-    L.solid(26, 9, 9); L.solid(27, 8, 9); L.solid(28, 7, 9);
-    L.star(29, 5); L.star(30, 5);
-    L.ground(31, 60);
-    L.cp(33);
-    L.box(36, 5, 2);
-    L.enemy(40); L.enemyH(44);
-    L.gate(47, 8);
-    L.spring(51);
-    L.star(52, 2); L.star(53, 1);
-    L.solid(54, 4, 9);
-    L.star(57, 8); L.star(58, 8);
-    L.plat(62, 8, 2); L.plat(65, 7, 2);
-    L.star(62, 6); L.star(63, 6); L.star(65, 5); L.star(66, 5);
-    L.ground(68, 129);
-    L.cp(70);
-    L.enemy(75);
-    L.plus(78, 8, 1);
-    L.enemy(83); L.enemyH(87);
-    L.box(85, 5, 1);
-    L.gate(92, 9);
-    L.star(95, 8); L.star(96, 7); L.star(97, 6); L.star(98, 6); L.star(99, 7); L.star(100, 8);
-    L.solid(129, 0, 9);
-    L.finish(104);
+  { name: 'Bosque', theme: 'bosque', start: 5, max: 9, goal: 'arbol', rooms: {
+    main: { cols: 140, build(L) {
+      L.ground(0, 30);
+      L.sign(3, ['Del 6 en adelante', 'Pory hace columnas'], 'Cuando Pory pasa del cinco, sus bloques forman columnas de cinco. ¡Sube a los árboles!');
+      L.box(7, 5);
+      L.enemy(12);
+      L.plus(15, 8);
+      L.gate(18, 7);
+      L.ladder(20, 6, 9); L.mid(21, 27); L.stars(21, 23, 5);
+      L.ladder(24, 2, 5); L.high(25, 36); L.stars(25, 36, 1); L.plus(30, 1);
+      L.enemy(25);
+      L.ground(34, 70);
+      L.cp(38);
+      L.box(41, 5, 2);
+      L.enemy(44); L.enemyH(47);
+      L.gate(50, 8);
+      L.pipe('entrada', 53, 2, 'secreta:in');
+      L.pipe('salida', 57, 2);
+      L.ladder(61, 6, 9); L.mid(62, 74); L.stars(62, 65, 5);
+      L.ladder(66, 2, 5); L.high(67, 78); L.stars(67, 78, 1);
+      L.enemy(64); L.enemy(68); L.enemy(70, 6);
+      L.ground(74, 139);
+      L.cp(80);
+      L.box(83, 5);
+      L.enemy(86);
+      L.gate(90, 9);
+      L.star(93, 8); L.star(94, 7); L.star(95, 6); L.star(96, 6); L.star(97, 7); L.star(98, 8);
+      L.solid(139, 0, 9);
+      L.finish(102);
+    } },
+    secreta: secretRoom('cueva', 2),
   } },
-  { name: 'Desierto', theme: 'desierto', start: 6, max: 10, cols: 134, build(L) {
-    L.ground(0, 30);
-    L.sign(3, ['¡Llega al 10!', 'Diez es blanco'], 'Diez es un número especial. ¡Al llegar a diez, tus bloques se vuelven blancos!');
-    L.box(7, 5, 1);
-    L.enemy(12);
-    L.gate(16, 7);
-    L.plus(19, 8, 1);
-    L.star(21, 8); L.star(22, 8); L.star(23, 8);
-    L.spring(25);
-    L.star(26, 2); L.star(27, 1);
-    L.solid(28, 4, 9);
-    L.star(31, 6); L.star(32, 6);
-    L.ground(33, 62);
-    L.cp(35);
-    L.box(38, 5, 2);
-    L.enemy(42); L.enemy(46);
-    L.gate(49, 9);
-    L.enemyH(53);
-    L.star(55, 8); L.star(56, 8); L.star(57, 8);
-    L.solid(58, 9, 9); L.solid(59, 8, 9); L.solid(60, 9, 9);
-    L.plat(64, 8, 2); L.plat(67, 7, 2); L.plat(70, 8, 2);
-    L.star(64, 6); L.star(65, 6); L.star(67, 5); L.star(68, 5); L.star(70, 6); L.star(71, 6);
-    L.ground(73, 133);
-    L.cp(75);
-    L.enemy(80); L.enemyH(84);
-    L.box(82, 5, 1);
-    L.plus(88, 8, 1);
-    L.gate(92, 10);
-    L.star(95, 8); L.star(96, 7); L.star(97, 6); L.star(98, 6); L.star(99, 7); L.star(100, 8);
-    L.solid(133, 0, 9);
-    L.finish(104);
+  { name: 'Desierto', theme: 'desierto', start: 6, max: 10, goal: 'piramide', rooms: {
+    main: { cols: 144, build(L) {
+      L.ground(0, 62);
+      L.sign(3, ['¡Llega al 10!', 'Diez es blanco'], 'Diez es un número especial. ¡Al llegar a diez, tus bloques se vuelven blancos! Sube las pirámides.');
+      L.box(7, 5);
+      L.enemy(11);
+      L.gate(14, 7);
+      [9, 8, 7, 6, 5, 4, 3, 3, 4, 5, 6, 7, 8, 9].forEach((top, i) => L.solid(17 + i, top, 9));
+      L.star(19, 6); L.star(20, 5); L.star(21, 4); L.star(22, 3);
+      L.plus(23, 1);
+      L.star(25, 3); L.star(26, 4); L.star(27, 5); L.star(28, 6);
+      L.cp(32);
+      L.box(35, 5, 2);
+      L.enemy(38); L.enemy(42);
+      L.gate(45, 9);
+      L.spring(48); L.high(49, 57); L.stars(49, 57, 1);
+      L.solid(53, 3, 9);
+      L.pipe('entrada', 59, 2, 'secreta:in');
+      L.ground(66, 143);
+      L.pipe('salida', 67, 2);
+      L.cp(71);
+      [9, 8, 7, 6, 5, 4, 3, 2, 2, 3, 4, 5, 6, 7, 8, 9].forEach((top, i) => L.solid(74 + i, top, 9));
+      L.star(80, 1); L.star(81, 1); L.star(82, 1); L.star(83, 1);
+      L.enemy(92); L.enemyH(96);
+      L.box(94, 5);
+      L.plus(98, 8);
+      L.gate(101, 10);
+      L.star(104, 8); L.star(105, 7); L.star(106, 6); L.star(107, 6); L.star(108, 7); L.star(109, 8);
+      L.solid(143, 0, 9);
+      L.finish(112);
+    } },
+    secreta: secretRoom('cueva', 2),
   } },
-  { name: 'Dulces', theme: 'dulces', start: 8, max: 12, cols: 136, build(L) {
-    L.ground(0, 32);
-    L.sign(3, ['10 y 1 son 11', 'Cuenta decenas'], 'Once es diez y uno. Doce es diez y dos. ¡Cuenta las decenas!');
-    L.box(7, 5, 2);
-    L.enemy(12);
-    L.gate(15, 10);
-    L.plus(18, 8, 1);
-    L.minusR(21, 5, 1); L.plusR(23, 5, 1);
-    L.gate(26, 11, true);
-    L.star(28, 8); L.star(29, 8); L.star(30, 8);
-    L.star(33, 5); L.star(34, 5);
-    L.ground(35, 64);
-    L.cp(37);
-    L.spring(41);
-    L.star(42, 2); L.star(43, 1);
-    L.solid(44, 4, 9);
-    L.box(47, 5, 1);
-    L.enemy(51); L.enemyH(55);
-    L.star(57, 8); L.star(58, 8); L.star(59, 8);
-    L.gate(61, 12);
-    L.plat(66, 8, 2); L.plat(69, 7, 2); L.plat(72, 8, 2);
-    L.star(66, 6); L.star(67, 6); L.star(69, 5); L.star(70, 5); L.star(72, 6); L.star(73, 6);
-    L.ground(75, 135);
-    L.cp(77);
-    L.enemy(81); L.enemy(86); L.enemyH(90);
-    L.box(84, 5, 1);
-    L.plus(93, 8, 1);
-    L.star(97, 8); L.star(98, 7); L.star(99, 6); L.star(100, 6); L.star(101, 7); L.star(102, 8);
-    L.solid(135, 0, 9);
-    L.finish(106);
+  { name: 'Dulces', theme: 'dulces', start: 8, max: 12, goal: 'pastel', rooms: {
+    main: { cols: 144, build(L) {
+      L.ground(0, 34);
+      L.sign(3, ['10 y 1 son 11', 'Cuenta decenas'], 'Once es diez y uno. Doce es diez y dos. ¡Cuenta las decenas!');
+      L.box(7, 5, 2);
+      L.enemy(12);
+      L.gate(15, 10);
+      L.plus(18, 8);
+      L.minusR(21, 5); L.plusR(23, 5);
+      L.gate(26, 11, true);
+      L.tower(28, 1); L.tower(29, 2); L.tower(30, 3); L.tower(31, 4); L.tower(32, 5);
+      L.bridge(33, 40, 5); L.stars(33, 40, 4);
+      L.ground(40, 76);
+      L.tower(41, 5); L.tower(42, 4); L.tower(43, 3); L.tower(44, 2); L.tower(45, 1);
+      L.cp(47);
+      L.spring(51); L.high(52, 60); L.stars(52, 60, 1);
+      L.solid(55, 3, 9);
+      L.box(58, 5);
+      L.enemy(62); L.enemyH(65);
+      L.pipe('entrada', 67, 2, 'secreta:in');
+      L.gate(71, 12);
+      L.pipe('salida', 73, 2);
+      L.plat(79, 8, 2); L.plat(82, 6, 2); L.plat(85, 8, 2);
+      L.star(79, 6); L.star(80, 6); L.star(82, 4); L.star(83, 4); L.star(85, 6); L.star(86, 6);
+      L.ground(88, 143);
+      L.cp(90);
+      L.ladder(93, 6, 9); L.mid(94, 104); L.box(96, 2);
+      L.enemy(98, 6);
+      L.ladder(100, 2, 5); L.high(101, 108); L.stars(101, 108, 1);
+      L.enemy(95); L.enemy(102); L.enemyH(106);
+      L.plus(110, 8);
+      L.star(112, 8); L.star(113, 7); L.star(114, 6); L.star(115, 7);
+      L.solid(143, 0, 9);
+      L.finish(118);
+    } },
+    secreta: secretRoom('cueva', 2),
   } },
-  { name: 'Isla', theme: 'playa', start: 10, max: 15, cols: 140, build(L) {
-    L.ground(0, 34);
-    L.sign(3, ['Hay cajas', 'de +2 y +3'], 'Algunas cajas te dan más de un bloque. ¡Cuenta cuánto creces!');
-    L.box(7, 5, 3);
-    L.enemy(12);
-    L.gate(15, 12);
-    L.minusR(18, 5, 1); L.plusR(20, 5, 1);
-    L.gate(23, 13, true);
-    L.star(25, 8); L.star(26, 8); L.star(27, 8);
-    L.spring(28);
-    L.star(29, 2); L.star(30, 1);
-    L.solid(31, 4, 9);
-    L.star(35, 6); L.star(36, 6);
-    L.ground(37, 66);
-    L.cp(39);
-    L.box(42, 5, 2);
-    L.enemy(46); L.enemyH(48); L.enemy(50);
-    L.gate(54, 14);
-    L.minusR(57, 5, 1); L.plusR(59, 5, 2);
-    L.gate(62, 15, true);
-    L.plat(68, 8, 2); L.plat(71, 7, 2); L.plat(74, 8, 2);
-    L.star(68, 6); L.star(69, 6); L.star(71, 5); L.star(72, 5); L.star(74, 6); L.star(75, 6);
-    L.ground(77, 139);
-    L.cp(79);
-    L.enemy(83); L.enemy(88); L.enemyH(92);
-    L.box(86, 5, 1);
-    L.plus(95, 8, 2);
-    L.gate(98, 15);
-    L.star(101, 8); L.star(102, 7); L.star(103, 6); L.star(104, 6); L.star(105, 7); L.star(106, 8);
-    L.solid(139, 0, 9);
-    L.finish(110);
+  { name: 'Isla', theme: 'playa', start: 10, max: 15, goal: 'faro', rooms: {
+    main: { cols: 150, hazard: 'water', build(L) {
+      L.ground(0, 20);
+      L.sign(3, ['Hay cajas', 'de +2 y +3'], 'Algunas cajas te dan más de un bloque. ¡Cuenta cuánto creces!');
+      L.box(7, 5, 3);
+      L.enemy(12);
+      L.gate(15, 12);
+      L.bridge(21, 27, 9); L.mid(22, 26); L.stars(22, 26, 5);
+      L.ground(28, 52);
+      L.cp(29);
+      L.minusR(31, 5); L.plusR(33, 5);
+      L.gate(35, 13, true);
+      L.sign(37, ['Sube por', 'la escalera'], 'Sube por la escalera. Mantén saltar para subir.');
+      L.ladder(39, 4, 9);
+      for (let x = 40; x <= 44; x++) L.solid(x, 4, 9);
+      L.stars(40, 44, 3);
+      L.box(46, 5, 2);
+      L.enemy(48);
+      L.bridge(53, 62, 7); L.enemy(57, 7); L.stars(54, 61, 5);
+      L.ground(63, 96);
+      L.pipe('entrada', 65, 2, 'secreta:in');
+      L.gate(70, 14);
+      L.pipe('salida', 73, 2);
+      L.cp(76);
+      L.ladder(78, 6, 9); L.mid(79, 88);
+      L.ladder(84, 2, 5); L.high(85, 92); L.stars(85, 92, 1);
+      L.enemy(80); L.enemyH(83); L.enemy(82, 6);
+      L.minusR(89, 5); L.plusR(91, 5, 2);
+      L.gate(94, 15, true);
+      L.bridge(97, 102, 9);
+      L.ground(103, 149);
+      L.enemy(106); L.enemy(110);
+      L.box(108, 5);
+      L.plus(113, 8, 2);
+      L.gate(116, 15);
+      L.star(119, 8); L.star(120, 7); L.star(121, 6); L.star(122, 7); L.star(123, 8);
+      L.solid(149, 0, 9);
+      L.finish(126);
+    } },
+    secreta: secretRoom('marina', 2),
   } },
-  { name: 'Volcán', theme: 'volcan', start: 12, max: 18, cols: 150, enemyMul: 1.3, hard: true, build(L) {
-    L.ground(0, 26);
-    L.sign(3, ['¡Nivel difícil!', '¡Tú puedes!'], 'Este nivel es más difícil. Los Grumis corren más. ¡Tú puedes!');
-    L.box(6, 5, 3);
-    L.enemy(10); L.enemy(14);
-    L.gate(18, 15);
-    L.star(21, 8); L.star(22, 8);
-    L.star(27, 6); L.star(28, 5); L.star(29, 6);
-    L.ground(30, 52);
-    L.cp(32);
-    L.minusR(35, 5, 1); L.plusR(37, 5, 2);
-    L.box(39, 5, 2);
-    L.gate(43, 17, true);
-    L.enemy(46); L.enemyH(49);
-    L.plat(54, 8, 2); L.plat(57, 6, 2); L.plat(60, 8, 2);
-    L.star(54, 6); L.star(55, 6); L.star(57, 4); L.star(58, 4); L.star(60, 6); L.star(61, 6);
-    L.ground(63, 100);
-    L.cp(65);
-    L.spring(69);
-    L.star(70, 2); L.star(71, 1);
-    L.solid(72, 3, 9);
-    L.enemy(76); L.enemy(80); L.enemy(84); L.enemyH(88);
-    L.box(82, 5, 1);
-    L.plus(91, 8, 1);
-    L.gate(95, 18);
-    L.star(101, 6); L.star(102, 5); L.star(103, 6);
-    L.ground(104, 149);
-    L.cp(106);
-    L.enemy(110); L.enemy(114); L.enemyH(117);
-    L.star(119, 8); L.star(120, 7); L.star(121, 7); L.star(122, 8);
-    L.solid(149, 0, 9);
-    L.finish(124);
+  { name: 'Volcán', theme: 'volcan', start: 12, max: 18, goal: 'castillo', enemyMul: 1.3, hard: true, rooms: {
+    main: { cols: 156, hazard: 'lava', build(L) {
+      L.ground(0, 22);
+      L.sign(3, ['¡Nivel difícil!', '¡Ojo con la lava!'], 'Este nivel es más difícil. Cuidado con la lava. ¡Tú puedes!');
+      L.box(6, 5, 3);
+      L.enemy(10); L.enemy(14);
+      L.gate(18, 15);
+      L.plat(24, 8, 1); L.plat(26, 7, 1);
+      L.star(24, 6); L.star(26, 5);
+      L.ground(28, 50);
+      L.cp(30);
+      L.minusR(33, 5); L.plusR(35, 5, 2);
+      L.box(37, 5, 2);
+      L.gate(40, 17, true);
+      L.enemy(43); L.enemyH(46);
+      L.ladder(48, 2, 9); L.high(49, 58); L.stars(49, 58, 1);
+      L.enemy(53, 2);
+      L.ground(58, 104);
+      L.cp(60);
+      L.spring(64); L.high(65, 72); L.stars(65, 72, 1);
+      L.solid(68, 3, 9);
+      L.enemy(71); L.enemy(75); L.enemyH(79);
+      L.box(73, 5);
+      L.ladder(82, 6, 9); L.mid(83, 90); L.enemy(85, 6);
+      L.ladder(87, 2, 5); L.high(88, 95); L.stars(88, 95, 1);
+      L.pipe('entrada', 92, 2, 'secreta:in');
+      L.pipe('salida', 97, 2);
+      L.gate(101, 18);
+      L.bridge(105, 110, 9); L.enemy(107, 9);
+      L.ground(111, 155);
+      L.cp(113);
+      L.enemy(117); L.enemy(121); L.enemyH(124);
+      L.plus(119, 8);
+      L.star(125, 8); L.star(126, 7); L.star(127, 7); L.star(128, 8);
+      L.solid(155, 0, 9);
+      L.finish(131);
+    } },
+    secreta: secretRoom('cueva', 2),
   } },
-  { name: 'Espacio', theme: 'espacio', start: 14, max: 20, cols: 158, enemyMul: 1.45, hard: true, build(L) {
-    L.ground(0, 24);
-    L.sign(3, ['¡Llega al 20!', 'Dos decenas'], '¡Último nivel! Llega al veinte: dos decenas.');
-    L.box(6, 5, 2);
-    L.enemy(10); L.enemy(13);
-    L.plusR(16, 5, 1); L.minusR(18, 5, 1);
-    L.gate(21, 17, true);
-    L.star(25, 6); L.star(26, 5); L.star(27, 6);
-    L.ground(28, 50);
-    L.cp(30);
-    L.box(33, 5, 3);
-    L.enemy(37); L.enemyH(40);
-    L.minusR(42, 5, 1); L.plusR(44, 5, 1);
-    L.gate(47, 19, true);
-    L.plat(52, 8, 2); L.plat(55, 6, 2); L.plat(58, 7, 2); L.plat(61, 8, 2);
-    L.star(52, 6); L.star(55, 4); L.star(56, 4); L.star(58, 5); L.star(61, 6); L.star(62, 6);
-    L.ground(64, 104);
-    L.cp(66);
-    L.spring(70);
-    L.star(71, 2); L.star(72, 1);
-    L.solid(73, 3, 9);
-    L.enemy(77); L.enemy(81); L.enemy(85); L.enemyH(89);
-    L.box(83, 5, 1);
-    L.plus(92, 8, 1);
-    L.gate(96, 20);
-    L.star(105, 6); L.star(106, 5); L.star(107, 6);
-    L.ground(108, 157);
-    L.cp(110);
-    L.enemy(114); L.enemy(118); L.enemyH(121);
-    L.star(123, 8); L.star(124, 7); L.star(125, 7); L.star(126, 8);
-    L.solid(157, 0, 9);
-    L.finish(128);
+  { name: 'Espacio', theme: 'espacio', start: 14, max: 20, goal: 'cohete', enemyMul: 1.45, gravMul: 0.6, hard: true, rooms: {
+    main: { cols: 164, build(L) {
+      L.ground(0, 22);
+      L.sign(3, ['Poca gravedad:', '¡saltas alto!'], 'En el espacio hay poca gravedad. ¡Saltas muy alto! Llega al veinte y sube al cohete.');
+      L.box(6, 5, 2);
+      L.enemy(10); L.enemy(13);
+      L.plusR(16, 5); L.minusR(18, 5);
+      L.gate(21, 17, true);
+      L.plat(25, 6, 2); L.plat(28, 3, 2);
+      L.star(25, 5); L.star(26, 5); L.star(28, 2); L.star(29, 2);
+      L.ground(31, 52);
+      L.cp(33);
+      L.box(36, 5, 3);
+      L.enemy(39); L.enemyH(42);
+      L.minusR(44, 5); L.plusR(46, 5);
+      L.gate(49, 19, true);
+      L.plat(55, 7, 2); L.plat(58, 4, 2); L.plat(61, 1, 2); L.plat(64, 5, 2);
+      L.star(55, 6); L.star(58, 3); L.star(61, 0); L.star(64, 4);
+      L.ground(67, 116);
+      L.cp(69);
+      L.ladder(72, 2, 9); L.high(73, 84); L.stars(73, 84, 1);
+      L.enemy(78, 2);
+      L.mid(86, 94); L.enemy(90, 6); L.stars(86, 94, 5);
+      L.enemy(75); L.enemy(80); L.enemyH(88);
+      L.box(83, 5);
+      L.pipe('entrada', 97, 2, 'secreta:in');
+      L.pipe('salida', 102, 2);
+      L.gate(106, 20);
+      L.plat(119, 5, 2); L.star(119, 4); L.star(120, 4);
+      L.ground(123, 163);
+      L.cp(125);
+      L.enemy(129); L.enemy(133);
+      L.plus(131, 8, 2);
+      L.star(134, 8); L.star(135, 7); L.star(136, 7); L.star(137, 8);
+      L.solid(163, 0, 9);
+      L.finish(140);
+    } },
+    secreta: secretRoom('cueva', 3),
   } },
 ];
 
 /* ---------- Estado ---------- */
 let levelIdx = 0, LV = LEVELS[0], TH = THEMES.pradera, COLS = 126, MAXN = 5;
 let grid, stars, pickups, enemies, gates, checkpoints, signs, particles, bumps, springAnims, finishX, boxVals = {};
+let towers = {}, pipes = [], hazard = null, rooms = {}, roomId = 'main', respawnRoom = 'main', respawnFeet = GROUND_Y;
+let warp = null, comp = null, winT = 0;
 let player, respawnX, starCount = 0, state = 'title';
 let camX = 0, camY = 0, time = 0;
 let viewW = 800, viewH = LEVEL_H, scale = 1, offY = 0, dpr = 1;
@@ -639,11 +715,7 @@ function makePickup(x, y, o) {
     got: false, t: Math.random() * 6, onGround: false, dir: 1, regen: false, minus: false, back: 0, life: 0, v: 1 }, o || {});
 }
 
-function buildLevel(idx) {
-  levelIdx = idx; LV = LEVELS[idx]; TH = THEMES[LV.theme]; COLS = LV.cols; MAXN = LV.max;
-  grid = Array.from({ length: ROWS }, () => Array(COLS).fill('.'));
-  stars = []; pickups = []; enemies = []; gates = []; checkpoints = []; signs = []; particles = []; bumps = []; springAnims = [];
-  boxVals = {};
+function makeL() {
   const L = {
     ground: (a, b) => { for (let x = a; x <= b; x++) { grid[10][x] = '#'; grid[11][x] = '#'; } },
     solid: (x, y1, y2) => { for (let y = y1; y <= y2; y++) grid[y][x] = 'S'; },
@@ -652,25 +724,63 @@ function buildLevel(idx) {
     spring: x => { grid[9][x] = 'J'; },
     star: (x, y) => stars.push({ x: x * TILE + TILE / 2, y: y * TILE + TILE / 2, got: false, t: Math.random() * 6 }),
     plus: (x, y, v) => pickups.push(makePickup(x * TILE + 11, y * TILE + 11, { float: true, v: v || 1 })),
-    enemy: x => enemies.push({ x: x * TILE + 4, y: GROUND_Y - 34, w: 40, h: 34, vx: 0, vy: 0, dir: -1,
+    enemy: (x, row) => enemies.push({ x: x * TILE + 4, y: (row || 10) * TILE - 34, w: 40, h: 34, vx: 0, vy: 0, dir: -1,
       alive: true, squash: 0, onGround: false, t: Math.random() * 6 }),
-    enemyH: x => { if (DIFF().extra) L.enemy(x); },
+    enemyH: (x, row) => { if (DIFF().extra) L.enemy(x, row); },
     plusR: (x, y, v) => pickups.push(makePickup(x * TILE + 11, y * TILE + 11, { float: true, regen: true, v: v || 1 })),
     minusR: (x, y, v) => pickups.push(makePickup(x * TILE + 11, y * TILE + 11, { float: true, regen: true, minus: true, v: v || 1 })),
     gate: (x, n, exact) => { gates.push({ col: x, n, exact: !!exact, open: false, lift: 0, warn: 0 }); for (let y = 0; y <= 9; y++) grid[y][x] = 'G'; },
     cp: x => checkpoints.push({ x: x * TILE + TILE / 2, on: false }),
     sign: (x, lines, speech) => signs.push({ x: x * TILE + TILE / 2, lines, speech, said: false }),
     finish: x => { finishX = x * TILE; },
+    stars: (a, b, y) => { for (let x = a; x <= b; x++) L.star(x, y); },
+    ladder: (x, top, bottom) => { for (let y = top; y <= (bottom == null ? 9 : bottom); y++) grid[y][x] = 'H'; },
+    bridge: (a, b, y) => { for (let x = a; x <= b; x++) grid[y][x] = '='; },
+    mid: (a, b) => L.bridge(a, b, 6),   // piso del medio (se pisa a 4 bloques de altura)
+    high: (a, b) => L.bridge(a, b, 2),  // piso de arriba
+    pipe: (id, x, h, target) => {
+      pipes.push({ id, x, h, target: target || null });
+      for (let y = 10 - h; y <= 9; y++) { grid[y][x] = 'P'; grid[y][x + 1] = 'P'; }
+    },
+    tower: (x, n) => { towers[x] = n; for (let y = 10 - n; y <= 9; y++) grid[y][x] = 'T'; },
   };
-  LV.build(L);
+  return L;
+}
+
+/* Cada nivel tiene salas: el mapa principal y una sala secreta a la que se entra por un tubo */
+function buildLevel(idx) {
+  levelIdx = idx; LV = LEVELS[idx]; MAXN = LV.max;
+  rooms = {};
+  for (const [rid, def] of Object.entries(LV.rooms)) {
+    COLS = def.cols; TH = THEMES[def.theme || LV.theme]; hazard = def.hazard || null;
+    grid = Array.from({ length: ROWS }, () => Array(COLS).fill('.'));
+    stars = []; pickups = []; enemies = []; gates = []; checkpoints = []; signs = [];
+    boxVals = {}; towers = {}; pipes = []; finishX = null;
+    def.build(makeL());
+    roomId = rid; saveRoom();
+  }
+  particles = []; bumps = []; springAnims = [];
+  loadRoom('main');
+}
+function saveRoom() {
+  rooms[roomId] = Object.assign(rooms[roomId] || {}, { grid, stars, pickups, enemies, gates, checkpoints, signs,
+    boxVals, towers, pipes, finishX, hazard, cols: COLS, theme: TH });
+}
+function loadRoom(id) {
+  roomId = id;
+  const r = rooms[id];
+  ({ grid, stars, pickups, enemies, gates, checkpoints, signs, boxVals, towers, pipes, finishX, hazard } = r);
+  COLS = r.cols; TH = r.theme;
+  bumps = []; springAnims = [];
 }
 
 function resetPlayer() {
   player = { x: 2 * TILE + 11, y: GROUND_Y - BLOCK, w: BLOCK, h: BLOCK, n: 1, vx: 0, vy: 0, face: 1,
     onGround: false, coyote: 0, buffer: 0, inv: 0, walkT: 0, blinkT: 2, bubble: null, growT: 0, prevBottom: 0,
     spring: false, boost: false };
-  respawnX = player.x;
+  respawnX = player.x; respawnRoom = 'main'; respawnFeet = GROUND_Y;
   if ((LV.start || 1) > 1) setN(LV.start, true);
+  resetComp();
 }
 
 function bodyFree(x, y, w, h) {
@@ -707,7 +817,31 @@ function solidAt(cx, cy) {
   if (cx < 0 || cx >= COLS) return true;
   if (cy < 0 || cy >= ROWS) return false;
   const c = grid[cy][cx];
-  return c === '#' || c === 'S' || c === 'B' || c === '?' || c === 'U' || c === 'G' || c === 'J';
+  return c === '#' || c === 'S' || c === 'B' || c === '?' || c === 'U' || c === 'G' || c === 'J' || c === 'P' || c === 'T';
+}
+/* Puentes y la parte de arriba de las escaleras: se pisan desde arriba y se atraviesan desde abajo */
+function oneWayAt(cx, cy) {
+  if (cx < 0 || cx >= COLS || cy < 0 || cy >= ROWS) return false;
+  const c = grid[cy][cx];
+  return c === '=' || (c === 'H' && (cy === 0 || grid[cy - 1][cx] !== 'H'));
+}
+const floorAt = (cx, cy) => solidAt(cx, cy) || oneWayAt(cx, cy);
+/* Pory toma la escalera con cualquier parte del cuerpo (así Pory grande también puede subir junto a una pared) */
+function onLadder(p, extra) {
+  const c0 = Math.max(0, Math.floor((p.x + 6) / TILE)), c1 = Math.min(COLS - 1, Math.floor((p.x + p.w - 6) / TILE));
+  const t = Math.max(0, Math.floor(p.y / TILE)), b = Math.min(ROWS - 1, Math.floor((p.y + p.h - 1 + (extra || 0)) / TILE));
+  for (let cx = c0; cx <= c1; cx++) for (let cy = t; cy <= b; cy++) if (grid[cy][cx] === 'H') return true;
+  return false;
+}
+function standingOnOneWay(p) {
+  const cy = Math.floor((p.y + p.h + 1) / TILE), l = Math.floor(p.x / TILE), r = Math.floor((p.x + p.w - 0.01) / TILE);
+  let one = false;
+  for (let cx = l; cx <= r; cx++) { if (solidAt(cx, cy)) return false; if (oneWayAt(cx, cy)) one = true; }
+  return one;
+}
+function pipeUnder(p) {
+  const cx = p.x + p.w / 2, feet = p.y + p.h;
+  return pipes.find(q => cx >= q.x * TILE && cx <= (q.x + 2) * TILE && Math.abs(feet - (10 - q.h) * TILE) < 3) || null;
 }
 
 function moveBody(b, dt, onHead) {
@@ -721,12 +855,13 @@ function moveBody(b, dt, onHead) {
     const cx = Math.floor(b.x / TILE);
     for (let cy = top; cy <= bot; cy++) if (solidAt(cx, cy)) { b.x = (cx + 1) * TILE + 0.01; b.vx = 0; hitX = true; break; }
   }
+  const prevBottom = b.y + b.h;
   b.y += b.vy * dt;
   b.onGround = false;
   const l = Math.floor(b.x / TILE), r = Math.floor((b.x + b.w - 0.01) / TILE);
   if (b.vy > 0) {
     const cy = Math.floor((b.y + b.h) / TILE);
-    for (let cx = l; cx <= r; cx++) if (solidAt(cx, cy)) {
+    for (let cx = l; cx <= r; cx++) if (solidAt(cx, cy) || (!(b.dropT > 0) && !b.climb && oneWayAt(cx, cy) && prevBottom <= cy * TILE + 1)) {
       b.y = cy * TILE - b.h; b.vy = 0; b.onGround = true;
       for (let k = l; k <= r; k++) if (cy < ROWS && grid[cy][k] === 'J') { b.spring = true; b.springAt = [k, cy]; }
       break;
@@ -776,6 +911,8 @@ const sfx = {
   grow: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.14, 'triangle', 0.22, i * 0.07)),
   pop: () => tone(400, 0.25, 'triangle', 0.2, 0, 900),
   shrink: () => [784, 659, 523].forEach((f, i) => tone(f, 0.14, 'triangle', 0.22, i * 0.08)),
+  warp: () => [600, 450, 300, 200].forEach((f, i) => tone(f, 0.12, 'square', 0.1, i * 0.08)),
+  splash: () => tone(900, 0.3, 'sawtooth', 0.06, 0, 120),
   hurt: () => tone(500, 0.35, 'sawtooth', 0.08, 0, 140),
   stomp: () => tone(260, 0.16, 'square', 0.12, 0, 90),
   bump: () => tone(140, 0.1, 'square', 0.12),
@@ -832,8 +969,9 @@ function say(text) {
 }
 
 /* ---------- Entrada ---------- */
-const input = { left: false, right: false, jump: false, jumpPressed: false };
-const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump' };
+const input = { left: false, right: false, jump: false, down: false, jumpPressed: false };
+const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump',
+  ArrowDown: 'down', KeyS: 'down' };
 window.addEventListener('keydown', e => {
   const k = KEYS[e.code];
   if (k && state === 'play') {
@@ -843,7 +981,7 @@ window.addEventListener('keydown', e => {
   }
 });
 window.addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) input[k] = false; });
-window.addEventListener('blur', () => { input.left = input.right = input.jump = false; });
+window.addEventListener('blur', () => { input.left = input.right = input.jump = input.down = false; });
 
 function bindBtn(id, key) {
   const el = document.getElementById(id);
@@ -859,7 +997,7 @@ function bindBtn(id, key) {
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => el.addEventListener(t, off));
   el.addEventListener('contextmenu', e => e.preventDefault());
 }
-bindBtn('btnL', 'left'); bindBtn('btnR', 'right'); bindBtn('btnJ', 'jump');
+bindBtn('btnL', 'left'); bindBtn('btnR', 'right'); bindBtn('btnJ', 'jump'); bindBtn('btnD', 'down');
 
 /* ---------- HUD ---------- */
 const numEl = document.getElementById('num'), miniEl = document.getElementById('mini'), starsEl = document.getElementById('stars');
@@ -901,7 +1039,14 @@ paintSound();
 const titleScreen = document.getElementById('titleScreen'), winScreen = document.getElementById('winScreen');
 const controls = document.getElementById('controls'), rotateHint = document.getElementById('rotateHint');
 const levelList = document.getElementById('levelList');
-if (isTouch) document.getElementById('hintText').textContent = 'Usa los botones para caminar y saltar';
+/* Enlace al otro juego: en GitHub Pages o en la PC va a la carpeta rizo-veloz/; en la vista previa de Claude, a su página */
+(() => {
+  const a = document.getElementById('otherGame');
+  const local = location.protocol === 'file:' || /github\.io$|^localhost$|^127\./.test(location.hostname);
+  if (!local) { a.href = 'https://claude.ai/artifact/DJVGjzcCj64SDRJ7qqb29t'; a.target = '_blank'; a.rel = 'noopener'; }
+  else if (location.protocol === 'file:') a.href = 'rizo-veloz/index.html';
+})();
+if (isTouch) document.getElementById('hintText').textContent = 'Usa los botones para caminar y saltar. Mantén saltar para subir escaleras; la flecha de abajo entra a los tubos.';
 
 function badgeStyle(n) {
   if (n >= 10) return 'background:#fff;color:#e8303a;box-shadow:inset 0 0 0 4px #e8303a;text-shadow:none';
@@ -924,7 +1069,7 @@ renderLevelList();
 const diffRange = document.getElementById('diffRange'), diffNote = document.getElementById('diffNote');
 const diffBtns = [...document.querySelectorAll('#diffLabels button')];
 function setDiff(d, speak) {
-  diffIdx = Math.max(0, Math.min(2, d));
+  diffIdx = Math.max(0, Math.min(3, d));
   diffRange.value = String(diffIdx);
   diffRange.setAttribute('aria-valuetext', DIFFS[diffIdx].label);
   diffBtns.forEach((b, i) => b.classList.toggle('on', i === diffIdx));
@@ -935,6 +1080,28 @@ function setDiff(d, speak) {
 diffRange.addEventListener('input', () => setDiff(+diffRange.value, true));
 diffBtns.forEach(b => b.addEventListener('click', () => setDiff(+b.dataset.d, true)));
 setDiff(diffIdx, false);
+
+/* Personalizar a Pory: sombrero y un amigo que lo acompaña */
+const HATS = [['', 'Ninguno'], ['gorra', 'Gorra'], ['corona', 'Corona'], ['pirata', 'Pirata'], ['casco', 'Casco espacial'], ['lazo', 'Lazo']];
+const PALS = [['', 'Ninguno'], ['carrito', 'Carrito'], ['estrellita', 'Estrellita'], ['globo', 'Globo']];
+const HAT_H = { gorra: 12, corona: 14, pirata: 14, casco: 10, lazo: 4 };
+const pory = { hat: '', pal: '' };
+try { Object.assign(pory, JSON.parse(localStorage.getItem('pory-look') || '{}')); } catch (e) {}
+function renderLook() {
+  const row = (id, title, list, key) => {
+    document.getElementById(id).innerHTML = `<b>${title}</b>` + list.map(([v, label]) =>
+      `<button class="pick${pory[key] === v ? ' on' : ''}" data-k="${key}" data-v="${v}" aria-pressed="${pory[key] === v}">${label}</button>`).join('');
+  };
+  row('hatRow', 'Sombrero', HATS, 'hat');
+  row('palRow', 'Amigo', PALS, 'pal');
+  document.querySelectorAll('.pick').forEach(b => b.addEventListener('click', () => {
+    pory[b.dataset.k] = b.dataset.v;
+    try { localStorage.setItem('pory-look', JSON.stringify(pory)); } catch (e) {}
+    resetComp(); renderLook();
+    if (b.dataset.v) say(b.textContent);
+  }));
+}
+renderLook();
 
 function showMenu() {
   stopMusic();
@@ -964,9 +1131,9 @@ document.getElementById('nextBtn').addEventListener('click', () => startGame(Mat
 document.getElementById('chooseBtn').addEventListener('click', showMenu);
 
 function win() {
-  state = 'win';
+  state = 'win'; winT = 0;
   stopMusic(); sfx.win();
-  say('¡Lo lograste! ¡Muy bien!');
+  say(LV.goal === 'cohete' ? '¡Tres, dos, uno... despegue! ¡Lo lograste!' : '¡Lo lograste! ¡Muy bien!');
   input.left = input.right = false;
   if (!best[levelIdx] || starCount > best[levelIdx]) {
     best[levelIdx] = starCount;
@@ -1053,7 +1220,7 @@ function loseOne(k) {
 function hurt(fromX) {
   const p = player;
   const away = (p.x + p.w / 2 < fromX) ? -1 : 1;
-  p.vx = away * 330; p.vy = -460; p.inv = 1.8; p.boost = false;
+  p.vx = away * 330; p.vy = -460; p.inv = 1.8; p.boost = false; p.climb = false;
   sfx.hurt();
   if (p.n > 1 && DIFF().loseBlock) {
     const top = p.y;
@@ -1068,31 +1235,104 @@ function hurt(fromX) {
 
 function doRespawn() {
   const p = player;
-  p.x = respawnX; p.y = GROUND_Y - p.h - 2; p.vx = 0; p.vy = 0; p.inv = 1.5; p.boost = false;
-  camX = Math.max(0, p.x - viewW * 0.4);
+  if (roomId !== respawnRoom) { saveRoom(); loadRoom(respawnRoom); }
+  p.x = respawnX; p.y = respawnFeet - p.h - 2; p.vx = 0; p.vy = 0; p.inv = 1.5; p.boost = false; p.climb = false;
+  unstick(p); resetComp();
+  camX = Math.max(0, Math.min(COLS * TILE - viewW, p.x - viewW * 0.4));
   sfx.pop();
   say('¡Otra vez!');
+}
+
+/* Tubos: Pory se hunde, cambia de sala y sale por el otro tubo */
+function startWarp(pipe) {
+  const p = player;
+  warp = { pipe, phase: 'in', clipY: (10 - pipe.h) * TILE, topY: 0 };
+  state = 'warp'; p.vx = 0; p.vy = 0; p.climb = false;
+  p.x = pipe.x * TILE + TILE - p.w / 2;
+  sfx.warp();
+}
+function updateWarp(dt) {
+  const p = player;
+  if (warp.phase === 'in') {
+    p.y += 170 * dt;
+    if (p.y > warp.clipY + 4) {
+      const [rid, pid] = warp.pipe.target.split(':');
+      saveRoom(); loadRoom(rid);
+      const q = pipes.find(q => q.id === pid);
+      const top = (10 - q.h) * TILE;
+      p.x = q.x * TILE + TILE - p.w / 2; p.y = top + 4;
+      warp.clipY = top; warp.topY = top - p.h; warp.phase = 'out';
+      respawnRoom = rid; respawnX = p.x; respawnFeet = top;
+      camX = Math.max(0, Math.min(COLS * TILE - viewW, p.x + p.w / 2 - viewW * 0.4));
+      camY = Math.max(0, Math.min(LEVEL_H - viewH, top - viewH * 0.55));
+      resetComp();
+      sfx.warp();
+      say(rid === 'main' ? '¡De vuelta al camino!' : '¡Un lugar secreto! Busca el otro tubo para salir.');
+    }
+  } else {
+    p.y -= 170 * dt;
+    if (p.y <= warp.topY) { p.y = warp.topY; p.vy = 0; state = 'play'; warp = null; }
+  }
+}
+
+/* Amigo que acompaña a Pory */
+function resetComp() { const p = player; if (p) comp = { x: p.x - 40, y: p.y + p.h - 26, t: 0 }; }
+function updateComp(dt) {
+  if (!comp || !pory.pal || !player) return;
+  const p = player; comp.t += dt;
+  if (pory.pal === 'carrito') {
+    const tx = p.face > 0 ? p.x - 46 : p.x + p.w + 10, ty = p.y + p.h - 26;
+    comp.x += (tx - comp.x) * Math.min(1, dt * 6); comp.y += (ty - comp.y) * Math.min(1, dt * 10);
+  } else {
+    const tx = p.x + p.w / 2 - p.face * 46, ty = p.y - (pory.pal === 'globo' ? 70 : 24) + Math.sin(comp.t * 2.5) * 6;
+    comp.x += (tx - comp.x) * Math.min(1, dt * 4); comp.y += (ty - comp.y) * Math.min(1, dt * 4);
+  }
 }
 
 function updatePlayer(dt) {
   const p = player;
   p.prevBottom = p.y + p.h;
   const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-  if (dir) {
-    p.vx += dir * ACC * dt; p.face = dir;
-    if (Math.abs(p.vx) > RUN) p.vx = Math.sign(p.vx) * Math.max(RUN, Math.abs(p.vx) - FRICTION * dt);
-  } else {
-    const f = FRICTION * dt;
-    p.vx = Math.abs(p.vx) <= f ? 0 : p.vx - Math.sign(p.vx) * f;
+  const ice = LV.ice && p.onGround;
+  const acc = ACC * (ice ? 0.35 : 1), fric = FRICTION * (ice ? 0.1 : 1);
+  if (p.dropT > 0) p.dropT -= dt;
+  // Escaleras: mantener saltar para subir, abajo para bajar
+  const lad = onLadder(p, input.down ? 4 : 0);
+  if (lad && !p.climb && (input.jump || input.down)) {
+    p.climb = true; p.buffer = 0; input.jumpPressed = false; unstick(p);
+    if (input.down && p.onGround) { p.dropT = 0.25; p.y += 3; }
   }
-  p.coyote = p.onGround ? 0.12 : p.coyote - dt;
-  if (input.jumpPressed) { p.buffer = 0.16; input.jumpPressed = false; } else p.buffer -= dt;
-  if (p.buffer > 0 && p.coyote > 0) { p.vy = -JUMP_V; p.buffer = 0; p.coyote = 0; sfx.jump(); }
-  if (p.boost && p.vy >= 0) p.boost = false;
-  const g = (!input.jump && p.vy < 0 && !p.boost) ? GRAV * 2.2 : GRAV;
-  p.vy = Math.min(p.vy + g * dt, MAX_FALL);
-  p.spring = false;
-  moveBody(p, dt, headHit);
+  if (p.climb && !onLadder(p, 4)) p.climb = false;
+  if (p.climb) {
+    p.vx = dir * 120; if (dir) p.face = dir;
+    p.vy = input.jump ? -190 : input.down ? 190 : 0;
+    input.jumpPressed = false; p.boost = false; p.spring = false;
+    moveBody(p, dt, headHit);
+    if (p.onGround && !input.jump && !input.down) p.climb = false;
+  } else {
+    if (dir) {
+      p.vx += dir * acc * dt; p.face = dir;
+      if (Math.abs(p.vx) > RUN) p.vx = Math.sign(p.vx) * Math.max(RUN, Math.abs(p.vx) - fric * dt);
+    } else {
+      const f = fric * dt;
+      p.vx = Math.abs(p.vx) <= f ? 0 : p.vx - Math.sign(p.vx) * f;
+    }
+    p.coyote = p.onGround ? 0.12 : p.coyote - dt;
+    if (input.jumpPressed) { p.buffer = 0.16; input.jumpPressed = false; } else p.buffer -= dt;
+    if (p.buffer > 0 && p.coyote > 0) { p.vy = -JUMP_V; p.buffer = 0; p.coyote = 0; sfx.jump(); }
+    if (p.boost && p.vy >= 0) p.boost = false;
+    const gm = LV.gravMul || 1;
+    const g = ((!input.jump && p.vy < 0 && !p.boost) ? GRAV * 2.2 : GRAV) * gm;
+    p.vy = Math.min(p.vy + g * dt, MAX_FALL * (gm < 1 ? 0.7 : 1));
+    // Abajo: entrar a un tubo o bajar de un puente
+    if (input.down && p.onGround) {
+      const pipe = pipeUnder(p);
+      if (pipe && pipe.target) { startWarp(pipe); return; }
+      if (standingOnOneWay(p)) { p.dropT = 0.25; p.y += 3; }
+    }
+    p.spring = false;
+    moveBody(p, dt, headHit);
+  }
   if (p.spring) {
     p.vy = -SPRING_V; p.boost = true; p.onGround = false; p.coyote = 0;
     springAnims.push({ cx: p.springAt[0], cy: p.springAt[1], t: 0 });
@@ -1103,7 +1343,10 @@ function updatePlayer(dt) {
   if (p.onGround && Math.abs(p.vx) > 10) p.walkT += dt;
   p.blinkT -= dt; if (p.blinkT < -0.13) p.blinkT = 2 + Math.random() * 3;
   if (p.bubble) { p.bubble.t -= dt; if (p.bubble.t <= 0) p.bubble = null; }
-  if (p.y > LEVEL_H + 80) doRespawn();
+  if (p.y > LEVEL_H + 80 || (hazard && p.y + p.h > GROUND_Y + 34)) {
+    if (hazard) { burst(p.x + p.w / 2, GROUND_Y + 20, hazard === 'lava' ? '#ff7a2a' : '#7fd3ff', 14); sfx.splash(); }
+    doRespawn();
+  }
 }
 
 function update(dt) {
@@ -1148,7 +1391,12 @@ function update(dt) {
     if (moveBody(e, dt)) e.dir *= -1;
     if (e.onGround) {
       const fx = e.dir > 0 ? e.x + e.w + 2 : e.x - 2;
-      if (!solidAt(Math.floor(fx / TILE), Math.floor((e.y + e.h + 2) / TILE))) e.dir *= -1;
+      if (!floorAt(Math.floor(fx / TILE), Math.floor((e.y + e.h + 2) / TILE))) e.dir *= -1;
+      // Modo Experto: Grumis saltarines
+      if (DIFF().hop) {
+        e.hopT = (e.hopT == null ? 1 + Math.random() : e.hopT) - dt;
+        if (e.hopT <= 0) { e.vy = -620; e.hopT = 1.1 + Math.random() * 1.2; }
+      }
     }
     if (overlap(p, e)) {
       if (p.vy > 0 && p.prevBottom <= e.y + 14) {
@@ -1203,7 +1451,7 @@ function update(dt) {
 
   // Banderas de control
   for (const c of checkpoints) {
-    if (!c.on && p.x + p.w / 2 > c.x) { c.on = true; respawnX = c.x - 15; sfx.check(); burst(c.x + 20, GROUND_Y - 110, '#ff6f8f', 10); }
+    if (!c.on && p.x + p.w / 2 > c.x) { c.on = true; respawnX = c.x - 15; respawnRoom = roomId; respawnFeet = GROUND_Y; sfx.check(); burst(c.x + 20, GROUND_Y - 110, '#ff6f8f', 10); }
   }
 
   // Letreros que hablan
@@ -1212,7 +1460,7 @@ function update(dt) {
   }
 
   updateCommon(dt);
-  if (p.x + p.w > finishX + 90) win();
+  if (finishX != null && p.x + p.w > finishX + 90) win();
 }
 
 function updateCommon(dt) {
@@ -1227,6 +1475,7 @@ function updateCommon(dt) {
     q.rot += q.vr * dt; q.life -= dt;
   }
   particles = particles.filter(q => q.life > 0);
+  updateComp(dt);
   updateCamera(dt);
 }
 
@@ -1242,6 +1491,7 @@ function updateCamera(dt) {
 
 function updateWin(dt) {
   const p = player;
+  winT += dt;
   p.vx = 0;
   p.vy = Math.min(p.vy + GRAV * dt, MAX_FALL);
   moveBody(p, dt);
@@ -1277,6 +1527,22 @@ function starPath(x, y, r, rot) {
 function drawBackground() {
   ctx.save();
   ctx.translate(0, -camY * 0.4);
+  if (TH.cave) {
+    // Sala secreta: estalactitas y cristales que brillan
+    const off = camX * 0.3, first = Math.floor(off / 60);
+    ctx.fillStyle = TH.far;
+    for (let i = -1; i < viewW / 60 + 2; i++) {
+      const idx = first + i, wx = idx * 60 - off, h = 40 + (((idx * 37) % 60) + 60) % 60;
+      ctx.beginPath(); ctx.moveTo(wx, -200); ctx.lineTo(wx, 0); ctx.lineTo(wx + 30, h); ctx.lineTo(wx + 60, 0); ctx.lineTo(wx + 60, -200); ctx.fill();
+    }
+    for (let i = 0; i < 14; i++) {
+      const sx = ((i * 211 - camX * 0.2) % (viewW + 60) + viewW + 60) % (viewW + 60) - 30, sy = 150 + (i * 53) % 220;
+      ctx.fillStyle = `rgba(190,150,255,${0.3 + 0.35 * Math.abs(Math.sin(time + i))})`;
+      ctx.beginPath(); ctx.moveTo(sx, sy - 10); ctx.lineTo(sx + 6, sy); ctx.lineTo(sx, sy + 10); ctx.lineTo(sx - 6, sy); ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
   if (TH.night) {
     // Estrellitas del cielo que titilan
     for (let i = 0; i < 60; i++) {
@@ -1301,7 +1567,7 @@ function drawBackground() {
     ctx.fill();
   }
   hills(TH.farBase, TH.farAmp, 0.005, 0.2, TH.far);
-  if (LV.theme === 'nieve') {
+  if (TH.snowCaps) {
     // Picos nevados en las montañas lejanas
     ctx.fillStyle = 'rgba(255,255,255,.55)';
     hillsCaps(TH.farBase, TH.farAmp, 0.005, 0.2);
@@ -1392,6 +1658,75 @@ function drawBox(x, y, active) {
     ctx.restore();
   }
 }
+function drawLadder(x, y) {
+  ctx.strokeStyle = '#8f5a2e'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x + 11, y); ctx.lineTo(x + 11, y + TILE); ctx.moveTo(x + 37, y); ctx.lineTo(x + 37, y + TILE); ctx.stroke();
+  ctx.strokeStyle = '#d39a62'; ctx.lineWidth = 4;
+  ctx.beginPath(); for (let k = 8; k < TILE; k += 16) { ctx.moveTo(x + 11, y + k); ctx.lineTo(x + 37, y + k); } ctx.stroke();
+}
+function drawBridge(x, y, cx, cy) {
+  ctx.fillStyle = TH.bridge || '#b77845'; ctx.fillRect(x, y + 2, TILE + 0.5, 12);
+  ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 2;
+  ctx.beginPath(); for (let k = 12; k < TILE; k += 12) { ctx.moveTo(x + k, y + 2); ctx.lineTo(x + k, y + 14); } ctx.stroke();
+  ctx.strokeStyle = '#7a4b26'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(x, y - 14); ctx.quadraticCurveTo(x + TILE / 2, y - 10, x + TILE, y - 14); ctx.stroke();
+  ctx.strokeStyle = 'rgba(122,75,38,.6)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); for (let k = 6; k < TILE; k += 12) { ctx.moveTo(x + k, y - 12); ctx.lineTo(x + k, y + 2); } ctx.stroke();
+  const left = cx === 0 || grid[cy][cx - 1] !== '=', right = cx === COLS - 1 || grid[cy][cx + 1] !== '=';
+  ctx.fillStyle = '#7a4b26';
+  if (left) ctx.fillRect(x - 2, y - 20, 6, 34);
+  if (right) ctx.fillRect(x + TILE - 4, y - 20, 6, 34);
+}
+/* Torres de números: pilas de bloques del color de su número, con el número arriba */
+function drawTower(x, y, cx, cy) {
+  const n = towers[cx] || 1, i = 9 - cy, isTop = cy === 10 - n;
+  const [fill, dark] = blockColor(n, i);
+  ctx.fillStyle = fill; rr(x + 2, y + 2, TILE - 4, TILE - 4, 8); ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = dark; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; rr(x + 8, y + 7, TILE - 16, 6, 3); ctx.fill();
+  if (isTop) {
+    ctx.font = `800 24px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 4; ctx.strokeStyle = dark; ctx.strokeText(String(n), x + TILE / 2, y + TILE / 2 + 3);
+    ctx.fillStyle = '#fff'; ctx.fillText(String(n), x + TILE / 2, y + TILE / 2 + 3);
+  } else { ctx.fillStyle = 'rgba(255,255,255,.8)'; circle(x + TILE / 2, y + TILE / 2 + 2, 4); }
+}
+function drawPipes() {
+  for (const q of pipes) {
+    const x = q.x * TILE, top = (10 - q.h) * TILE;
+    if (x > camX + viewW + 20 || x + 96 < camX - 20) continue;
+    const col = TH.pipe || '#3cc24a', dk = TH.pipeDark || '#1d7f29';
+    ctx.lineWidth = 3; ctx.strokeStyle = dk;
+    ctx.fillStyle = col; ctx.fillRect(x + 6, top + 18, 84, GROUND_Y - top - 18); ctx.strokeRect(x + 6, top + 18, 84, GROUND_Y - top - 18);
+    ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(x + 16, top + 22, 8, GROUND_Y - top - 26);
+    ctx.fillStyle = col; rr(x, top, 96, 22, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; rr(x + 6, top + 4, 30, 6, 3); ctx.fill();
+    // Flecha que invita a entrar cuando Pory está cerca
+    const p = player;
+    if (q.target && state === 'play' && Math.abs(p.x + p.w / 2 - (x + 48)) < 140) {
+      const ax = x + 48, ay = Math.min(top, p.y) - 46 + Math.sin(time * 6) * 5;
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = dk; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(ax - 9, ay); ctx.lineTo(ax + 9, ay); ctx.lineTo(ax + 9, ay + 12); ctx.lineTo(ax + 18, ay + 12);
+      ctx.lineTo(ax, ay + 30); ctx.lineTo(ax - 18, ay + 12); ctx.lineTo(ax - 9, ay + 12); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    }
+  }
+}
+/* Agua o lava en los huecos */
+function drawHazard() {
+  if (!hazard) return;
+  const c0 = Math.max(0, Math.floor(camX / TILE) - 1), c1 = Math.min(COLS - 1, Math.ceil((camX + viewW) / TILE) + 1);
+  const lava = hazard === 'lava';
+  for (let cx = c0; cx <= c1; cx++) {
+    if (grid[10][cx] !== '.') continue;
+    const x = cx * TILE, sy = GROUND_Y + 16 + Math.sin(time * 2 + cx) * 3;
+    ctx.fillStyle = lava ? '#ff5a1f' : 'rgba(64,170,230,.92)';
+    ctx.fillRect(x, sy, TILE + 0.5, LEVEL_H - sy + 1200);
+    ctx.fillStyle = lava ? '#ffc23d' : 'rgba(255,255,255,.6)';
+    ctx.fillRect(x, sy, TILE + 0.5, 4);
+    if (lava) { ctx.fillStyle = '#ffb02e'; circle(x + 12 + ((cx * 17) % 24), sy + 20 + Math.sin(time * 3 + cx) * 6, 4); }
+  }
+}
 function drawTiles() {
   const c0 = Math.max(0, Math.floor(camX / TILE) - 1), c1 = Math.min(COLS - 1, Math.ceil((camX + viewW) / TILE) + 1);
   for (let cy = 0; cy < ROWS; cy++) for (let cx = c0; cx <= c1; cx++) {
@@ -1402,6 +1737,10 @@ function drawTiles() {
     else if (c === 'S') drawToy(x, y);
     else if (c === 'B') drawCrate(x, y);
     else if (c === 'J') drawSpring(x, y, cx, cy);
+    else if (c === 'H') drawLadder(x, y);
+    else if (c === '=') drawBridge(x, y, cx, cy);
+    else if (c === 'T') drawTower(x, y, cx, cy);
+    else if (c === 'P') { /* los tubos se dibujan aparte */ }
     else {
       const b = bumps.find(b => b.cx === cx && b.cy === cy);
       const off = b ? -Math.sin(Math.min(1, b.t / 0.2) * Math.PI) * 10 : 0;
@@ -1505,6 +1844,167 @@ function drawHouse() {
   ctx.fillText('META', x + 159, g - 89);
 }
 
+/* ---------- Metas: cada nivel termina en un lugar distinto ---------- */
+function drawFinish() {
+  if (finishX == null) return;
+  const x = finishX;
+  if (x > camX + viewW + 260 || x + 260 < camX) return;
+  const fns = { casa: drawHouse, arena: goalSand, iglu: goalIgloo, observatorio: goalObs, arbol: goalTree,
+    piramide: goalPyramid, pastel: goalCake, faro: goalLighthouse, castillo: goalCastle, cohete: goalRocket };
+  (fns[LV.goal] || drawHouse)(x, GROUND_Y);
+}
+function flagAt(x, y, color) {
+  ctx.fillStyle = '#7d6aa8'; ctx.fillRect(x, y, 5, 60);
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.moveTo(x + 5, y); ctx.lineTo(x + 46, y + 12 + Math.sin(time * 5) * 3); ctx.lineTo(x + 5, y + 26); ctx.closePath(); ctx.fill();
+}
+function doorAt(x, y, w, h, color) {
+  ctx.fillStyle = color || '#4a2fc4'; rr(x, y, w, h, Math.min(20, w / 2)); ctx.fill();
+  ctx.fillStyle = '#ffc83d'; circle(x + w - 9, y + h / 2 + 4, 3.5);
+}
+function metaSign(x, y) {
+  ctx.fillStyle = '#ffc83d'; rr(x, y, 46, 26, 6); ctx.fill();
+  ctx.fillStyle = '#2a1f4f'; ctx.font = `800 16px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('META', x + 23, y + 15);
+}
+function goalSand(x, g) {
+  const sand = '#f2d28a', dk = '#c9a45a';
+  ctx.fillStyle = sand; ctx.strokeStyle = dk; ctx.lineWidth = 3;
+  rr(x + 20, g - 100, 160, 100, 6); ctx.fill(); ctx.stroke();
+  for (const tx of [x, x + 148]) {
+    rr(tx, g - 160, 52, 160, 6); ctx.fill(); ctx.stroke();
+    for (let i = 0; i < 3; i++) { rr(tx + 2 + i * 18, g - 176, 12, 18, 3); ctx.fill(); ctx.stroke(); }
+  }
+  for (let i = 0; i < 5; i++) { rr(x + 54 + i * 20, g - 114, 12, 16, 3); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = dk; for (let i = 0; i < 14; i++) circle(x + 30 + (i * 37) % 150, g - 20 - (i * 23) % 70, 2);
+  doorAt(x + 82, g - 70, 44, 70, '#8a5a2b');
+  ctx.fillStyle = '#ff9fb0'; ctx.beginPath(); ctx.arc(x + 104, g - 82, 9, Math.PI, 0); ctx.fill();
+  flagAt(x + 24, g - 236, '#3cb8f0');
+  metaSign(x + 140, g - 60);
+}
+function goalIgloo(x, g) {
+  const cx = x + 100;
+  ctx.fillStyle = '#f4fbff'; ctx.strokeStyle = '#a9c4dd'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(cx, g, 100, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, g, 98, Math.PI, 0); ctx.closePath(); ctx.clip();
+  ctx.lineWidth = 2;
+  for (let r = 0; r < 4; r++) {
+    const yy = g - r * 25;
+    ctx.beginPath(); ctx.moveTo(cx - 100, yy - 25); ctx.lineTo(cx + 100, yy - 25); ctx.stroke();
+    for (let k = -4; k <= 4; k++) { const xx = cx + k * 30 + (r % 2) * 15; ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx, yy - 25); ctx.stroke(); }
+  }
+  ctx.restore();
+  ctx.fillStyle = '#f4fbff'; ctx.lineWidth = 3; rr(cx - 32, g - 64, 64, 64, 30); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#2a3a5a'; rr(cx - 20, g - 50, 40, 50, 20); ctx.fill();
+  flagAt(cx - 2, g - 160, '#e8303a');
+  metaSign(x + 160, g - 40);
+}
+function goalObs(x, g) {
+  ctx.fillStyle = '#5a4a8a'; ctx.strokeStyle = '#3a2f60'; ctx.lineWidth = 3;
+  rr(x + 50, g - 150, 100, 150, 6); ctx.fill(); ctx.stroke();
+  ctx.save(); ctx.translate(x + 100, g - 175); ctx.rotate(-0.6);
+  ctx.fillStyle = '#8a94b8'; rr(0, -9, 90, 18, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = '#c9c3ea'; ctx.beginPath(); ctx.arc(x + 100, g - 150, 58, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#2a2140'; ctx.fillRect(x + 94, g - 206, 12, 56);
+  ctx.fillStyle = '#ffd27a'; circle(x + 75, g - 112, 9); circle(x + 125, g - 112, 9);
+  doorAt(x + 82, g - 70, 40, 70, '#ffd27a');
+  for (let i = 0; i < 5; i++) { ctx.fillStyle = `rgba(255,240,180,${0.4 + 0.5 * Math.abs(Math.sin(time * 2 + i))})`; starPath(x + 20 + i * 40, g - 230 - (i % 2) * 30, 5, 0); ctx.fill(); }
+  metaSign(x + 156, g - 40);
+}
+function goalTree(x, g) {
+  ctx.fillStyle = '#8a5a32'; rr(x + 80, g - 190, 46, 190, 10); ctx.fill();
+  ctx.fillStyle = '#3fae4f';
+  [[60, 220, 50], [145, 220, 55], [102, 262, 58], [28, 190, 36], [178, 190, 36]].forEach(([dx, dy, r]) => circle(x + dx, g - dy, r));
+  ctx.fillStyle = '#6ccf72'; circle(x + 90, g - 270, 18); circle(x + 150, g - 230, 14);
+  ctx.fillStyle = '#7a4b26'; ctx.fillRect(x + 40, g - 172, 130, 10);
+  ctx.fillStyle = '#ffd58a'; rr(x + 58, g - 232, 92, 60, 6); ctx.fill();
+  ctx.fillStyle = '#e8303a'; ctx.beginPath(); ctx.moveTo(x + 50, g - 230); ctx.lineTo(x + 104, g - 270); ctx.lineTo(x + 158, g - 230); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#9fd8ff'; rr(x + 70, g - 218, 26, 24, 4); ctx.fill();
+  ctx.strokeStyle = '#d39a62'; ctx.lineWidth = 3;
+  ctx.beginPath(); for (let k = g - 160; k < g - 70; k += 16) { ctx.moveTo(x + 128, k); ctx.lineTo(x + 146, k); } ctx.stroke();
+  doorAt(x + 86, g - 62, 34, 62, '#4a2f1a');
+  metaSign(x + 150, g - 40);
+}
+function goalPyramid(x, g) {
+  ctx.fillStyle = '#e7b964'; ctx.strokeStyle = '#b8873a'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x - 20, g); ctx.lineTo(x + 104, g - 210); ctx.lineTo(x + 228, g); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.lineWidth = 2;
+  for (let i = 1; i < 8; i++) { const yy = g - i * 26, half = 124 * (1 - (i * 26) / 210); ctx.beginPath(); ctx.moveTo(x + 104 - half, yy); ctx.lineTo(x + 104 + half, yy); ctx.stroke(); }
+  ctx.fillStyle = '#ffd21f'; circle(x + 104, g - 150, 12);
+  doorAt(x + 84, g - 66, 40, 66, '#5a3a1a');
+  metaSign(x + 170, g - 40);
+}
+function goalCake(x, g) {
+  const tiers = [[10, 60, 180, '#ff9fd0'], [35, 50, 130, '#fff4fa'], [60, 40, 80, '#ffd21f']];
+  let top = g;
+  ctx.lineWidth = 3; ctx.strokeStyle = '#b8327a';
+  for (const [dx, h, w, col] of tiers) {
+    top -= h; ctx.fillStyle = col; rr(x + dx, top, w, h, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; for (let k = 0; k < w; k += 18) circle(x + dx + 9 + k, top + 4, 7);
+  }
+  const cols = ['#e8303a', '#3cb8f0', '#3cc24a'];
+  for (let i = 0; i < 3; i++) {
+    const cx = x + 78 + i * 22;
+    ctx.fillStyle = cols[i]; ctx.fillRect(cx - 3, top - 26, 6, 26);
+    ctx.fillStyle = '#ffb02e'; oval(cx, top - 32 + Math.sin(time * 9 + i), 4, 7);
+  }
+  const spr = ['#3cb8f0', '#3cc24a', '#ffd21f', '#8f55dc'];
+  for (let i = 0; i < 24; i++) { ctx.fillStyle = spr[i % 4]; ctx.fillRect(x + 20 + (i * 47) % 160, g - 12 - (i * 29) % 140, 6, 3); }
+  doorAt(x + 82, g - 55, 40, 55, '#7d4a3a');
+  metaSign(x + 150, g - 100);
+}
+function goalLighthouse(x, g) {
+  ctx.fillStyle = '#fff3d6'; ctx.strokeStyle = '#e0b871'; ctx.lineWidth = 3;
+  rr(x + 20, g - 60, 160, 60, 6); ctx.fill(); ctx.stroke();
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(x + 70, g - 60); ctx.lineTo(x + 130, g - 60); ctx.lineTo(x + 120, g - 230); ctx.lineTo(x + 80, g - 230); ctx.closePath();
+  ctx.fillStyle = '#fff'; ctx.fill(); ctx.clip();
+  ctx.fillStyle = '#e8303a'; for (let k = 0; k < 4; k++) ctx.fillRect(x + 60, g - 100 - k * 44, 80, 22);
+  ctx.restore();
+  ctx.fillStyle = 'rgba(255,230,120,.25)';
+  const a = time * 1.5;
+  ctx.beginPath(); ctx.moveTo(x + 100, g - 246); ctx.lineTo(x + 100 + Math.cos(a) * 260, g - 246 + Math.sin(a) * 40 - 30); ctx.lineTo(x + 100 + Math.cos(a) * 260, g - 246 + Math.sin(a) * 40 + 30); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffe27a'; rr(x + 78, g - 262, 44, 32, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#e8303a'; ctx.beginPath(); ctx.moveTo(x + 72, g - 262); ctx.lineTo(x + 100, g - 290); ctx.lineTo(x + 128, g - 262); ctx.closePath(); ctx.fill();
+  doorAt(x + 84, g - 56, 36, 56, '#4a2fc4');
+  metaSign(x + 140, g - 46);
+}
+function goalCastle(x, g) {
+  const st = '#9aa0bd', dk = '#5b5f7a';
+  ctx.fillStyle = st; ctx.strokeStyle = dk; ctx.lineWidth = 3;
+  rr(x + 10, g - 120, 180, 120, 4); ctx.fill(); ctx.stroke();
+  for (let i = 0; i < 7; i++) { ctx.fillRect(x + 14 + i * 26, g - 136, 16, 18); ctx.strokeRect(x + 14 + i * 26, g - 136, 16, 18); }
+  for (const tx of [x - 14, x + 164]) {
+    ctx.fillStyle = st; rr(tx, g - 190, 50, 190, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#7a2a3a'; ctx.beginPath(); ctx.moveTo(tx - 6, g - 190); ctx.lineTo(tx + 25, g - 240); ctx.lineTo(tx + 56, g - 190); ctx.closePath(); ctx.fill();
+    flagAt(tx + 23, g - 296, '#ffc83d');
+    ctx.fillStyle = '#ffd27a'; rr(tx + 17, g - 160, 16, 24, 8); ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(91,95,122,.5)'; ctx.lineWidth = 2;
+  for (let r = 1; r < 5; r++) { ctx.beginPath(); ctx.moveTo(x + 10, g - r * 24); ctx.lineTo(x + 190, g - r * 24); ctx.stroke(); }
+  doorAt(x + 74, g - 84, 56, 84, '#3a2238');
+  metaSign(x + 140, g - 112);
+}
+function goalRocket(x, g) {
+  ctx.fillStyle = '#5b5f7a'; rr(x + 30, g - 14, 140, 14, 4); ctx.fill();
+  const lift = state === 'win' ? Math.pow(Math.max(0, winT - 0.6), 2) * 260 : 0;
+  ctx.save(); ctx.translate(0, -lift);
+  if (lift > 0 || state === 'win') {
+    ctx.fillStyle = '#ffb02e'; oval(x + 100, g - 2 + Math.random() * 6, 18, 34 + Math.random() * 10);
+    ctx.fillStyle = '#fff2a8'; oval(x + 100, g - 10, 9, 18);
+  }
+  ctx.fillStyle = '#e8303a';
+  ctx.beginPath(); ctx.moveTo(x + 70, g - 60); ctx.lineTo(x + 46, g - 14); ctx.lineTo(x + 72, g - 22); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x + 130, g - 60); ctx.lineTo(x + 154, g - 14); ctx.lineTo(x + 128, g - 22); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#f2f4ff'; ctx.strokeStyle = '#8a94b8'; ctx.lineWidth = 3;
+  rr(x + 70, g - 210, 60, 192, 24); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#e8303a'; ctx.beginPath(); ctx.moveTo(x + 72, g - 196); ctx.lineTo(x + 100, g - 268); ctx.lineTo(x + 128, g - 196); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#3cb8f0'; circle(x + 100, g - 160, 14); ctx.stroke();
+  ctx.fillStyle = '#c9d6ff'; rr(x + 86, g - 92, 28, 62, 10); ctx.fill();
+  ctx.restore();
+  metaSign(x + 150, g - 50);
+}
+
 function drawStars() {
   for (const s of stars) {
     if (s.got || s.x < camX - 40 || s.x > camX + viewW + 40) continue;
@@ -1606,8 +2106,9 @@ function drawPory(p) {
   ctx.fillStyle = 'rgba(255,120,170,.65)'; circle(tx + 4.5, ty + 18, 2.3); circle(tx + 21.5, ty + 18, 2.3);
   ctx.strokeStyle = '#2a1f4f'; ctx.lineWidth = 2; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.arc(tx + 13 + look, ty + 16, state === 'win' ? 5 : 3.5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  drawHat(pory.hat, tx + 13, ty, p.face);
   // Número sobre la cabeza
-  const by = ty - 19;
+  const by = ty - 19 - (HAT_H[pory.hat] || 0);
   const [mfill, mdark] = mainColor(n);
   ctx.fillStyle = '#fff'; circle(cx, by, 14);
   ctx.lineWidth = 3.5; ctx.strokeStyle = n >= 7 ? '#2a1f4f' : mfill; ctx.beginPath(); ctx.arc(cx, by, 14, 0, Math.PI * 2); ctx.stroke();
@@ -1622,6 +2123,69 @@ function drawPory(p) {
     ctx.lineWidth = 2.5; ctx.strokeStyle = '#e3d9ff'; rr(bx, byy, tw, 34, 12); ctx.stroke();
     ctx.fillStyle = '#2a1f4f'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(p.bubble.text, cx, byy + 19);
+  }
+}
+
+/* Sombreros (fx: centro de la cara; ty: borde de arriba del bloque de la cara) */
+function drawHat(kind, fx, ty, face) {
+  if (!kind) return;
+  ctx.save(); ctx.lineWidth = 2;
+  if (kind === 'gorra') {
+    ctx.fillStyle = '#3cb8f0'; ctx.strokeStyle = '#16739f';
+    ctx.beginPath(); ctx.arc(fx, ty + 1, 12, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    rr(face > 0 ? fx + 4 : fx - 20, ty - 2, 16, 5, 2.5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; circle(fx, ty - 11, 2.5);
+  } else if (kind === 'corona') {
+    ctx.fillStyle = '#ffc83d'; ctx.strokeStyle = '#c98200';
+    ctx.beginPath(); ctx.moveTo(fx - 12, ty + 2); ctx.lineTo(fx - 12, ty - 10); ctx.lineTo(fx - 6, ty - 4); ctx.lineTo(fx, ty - 14);
+    ctx.lineTo(fx + 6, ty - 4); ctx.lineTo(fx + 12, ty - 10); ctx.lineTo(fx + 12, ty + 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e8303a'; circle(fx, ty - 3, 2.5);
+  } else if (kind === 'pirata') {
+    ctx.fillStyle = '#2a1f4f';
+    ctx.beginPath(); ctx.moveTo(fx - 18, ty + 2); ctx.quadraticCurveTo(fx, ty - 28, fx + 18, ty + 2); ctx.quadraticCurveTo(fx, ty - 4, fx - 18, ty + 2); ctx.fill();
+    ctx.fillStyle = '#fff'; circle(fx, ty - 9, 3); ctx.fillRect(fx - 3, ty - 6, 6, 2);
+  } else if (kind === 'casco') {
+    ctx.fillStyle = 'rgba(200,230,255,.28)'; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(fx, ty + 13, 21, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.75)'; rr(fx - 12, ty - 2, 8, 4, 2); ctx.fill();
+    ctx.strokeStyle = '#9aa0bd'; ctx.beginPath(); ctx.moveTo(fx + 10, ty - 4); ctx.lineTo(fx + 14, ty - 14); ctx.stroke();
+    ctx.fillStyle = '#e8303a'; circle(fx + 14, ty - 15, 3);
+  } else if (kind === 'lazo') {
+    ctx.fillStyle = '#ff6f9f'; ctx.strokeStyle = '#c4306a';
+    const bx = fx - 8, by = ty - 1;
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - 10, by - 8); ctx.lineTo(bx - 10, by + 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + 10, by - 8); ctx.lineTo(bx + 10, by + 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    circle(bx, by, 3.5);
+  }
+  ctx.restore();
+}
+function drawCompanion() {
+  if (!comp || !pory.pal) return;
+  const p = player, x = comp.x, y = comp.y;
+  if (pory.pal === 'carrito') {
+    ctx.strokeStyle = '#7a4b26'; ctx.lineWidth = 2;
+    const hx = p.face > 0 ? x + 36 : x, px = p.face > 0 ? p.x : p.x + p.w;
+    ctx.beginPath(); ctx.moveTo(hx, y + 10); ctx.lineTo(px, p.y + p.h - 10); ctx.stroke();
+    ctx.fillStyle = '#ff8c1a'; ctx.strokeStyle = '#b95600'; ctx.lineWidth = 2.5;
+    rr(x, y, 36, 18, 5); ctx.fill(); ctx.stroke();
+    starPath(x + 18, y - 3, 8, comp.t); ctx.fillStyle = '#ffd21f'; ctx.fill();
+    const spin = comp.x * 0.2;
+    for (const wx of [x + 8, x + 28]) {
+      ctx.fillStyle = '#2a1f4f'; circle(wx, y + 21, 5.5);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(wx, y + 21); ctx.lineTo(wx + Math.cos(spin) * 4, y + 21 + Math.sin(spin) * 4); ctx.stroke();
+    }
+  } else if (pory.pal === 'estrellita') {
+    starPath(x, y, 13, Math.sin(comp.t * 3) * 0.3); ctx.fillStyle = '#ffd21f'; ctx.fill();
+    ctx.strokeStyle = '#c98200'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = '#2a1f4f'; circle(x - 3.5, y - 1, 1.8); circle(x + 3.5, y - 1, 1.8);
+    ctx.strokeStyle = '#2a1f4f'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y + 2, 3, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+  } else if (pory.pal === 'globo') {
+    ctx.strokeStyle = 'rgba(42,31,79,.6)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x, y + 18); ctx.quadraticCurveTo(x + 6, (y + p.y) / 2 + 20, p.x + p.w / 2, p.y + 4); ctx.stroke();
+    ctx.fillStyle = '#ff6f9f'; oval(x, y, 15, 18);
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; oval(x - 5, y - 6, 4, 6);
+    ctx.fillStyle = '#c4306a'; ctx.beginPath(); ctx.moveTo(x - 4, y + 20); ctx.lineTo(x + 4, y + 20); ctx.lineTo(x, y + 15); ctx.fill();
   }
 }
 
@@ -1648,16 +2212,23 @@ function render() {
   ctx.save();
   ctx.translate(-camX, -camY);
   ctx.fillStyle = TH.under; ctx.fillRect(camX - 10, LEVEL_H, viewW + 20, 1200);
+  drawHazard();
   for (const k of pickups) if (!k.got && k.emerge > 0) drawPickup(k);
   drawTiles();
+  drawPipes();
   for (const g of gates) drawGate(g);
   for (const sg of signs) drawSign(sg);
   for (const c of checkpoints) drawCheckpoint(c);
-  drawHouse();
+  drawFinish();
   drawStars();
   for (const k of pickups) if (!k.got && k.emerge <= 0) drawPickup(k);
   for (const e of enemies) drawGrumi(e);
-  drawPory(player);
+  const inRocket = state === 'win' && LV.goal === 'cohete' && winT > 0.5;
+  if (state === 'warp' && warp) {
+    ctx.save(); ctx.beginPath(); ctx.rect(camX - 100, -3000, viewW + 200, warp.clipY + 3000); ctx.clip();
+    drawPory(player); ctx.restore();
+  } else if (!inRocket) drawPory(player);
+  if (!inRocket && state !== 'warp') drawCompanion();
   drawParticles();
   ctx.restore();
 }
@@ -1693,11 +2264,28 @@ function frame(now) {
   last = now; time += dt;
   if (state === 'play') update(dt);
   else if (state === 'win') updateWin(dt);
+  else if (state === 'warp') { updateWarp(dt); updateCommon(dt); }
   else { player.blinkT -= dt; if (player.blinkT < -0.13) player.blinkT = 2.5; updateCommon(dt); }
   render();
   requestAnimationFrame(frame);
 }
 
+// Acceso de prueba (solo con ?debug en la URL): permite revisar niveles sin jugarlos enteros
+if (/[?&]debug\b/.test(location.search)) {
+  window.__pory = {
+    start: i => startGame(i), get state() { return state; }, get room() { return roomId; }, get p() { return player; },
+    get pipes() { return pipes; }, get finishX() { return finishX; }, get grid() { return grid; }, get winT() { return winT; },
+    get enemies() { return enemies; }, setN: n => setN(n, true),
+    tick(sec) {
+      for (let i = 0; i < Math.round(sec * 60); i++) {
+        const dt = 1 / 60; time += dt;
+        if (state === 'play') update(dt); else if (state === 'win') updateWin(dt);
+        else if (state === 'warp') { updateWarp(dt); updateCommon(dt); }
+      }
+    },
+    input, tp(col, feetRow) { player.x = col * TILE + 4; player.y = (feetRow == null ? 10 : feetRow) * TILE - player.h - 1; player.vx = player.vy = 0; },
+  };
+}
 buildLevel(0); resetPlayer(); updateHud(); resize();
 camY = Math.max(0, LEVEL_H - viewH);
 requestAnimationFrame(frame);
