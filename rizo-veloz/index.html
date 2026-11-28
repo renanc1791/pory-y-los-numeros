@@ -109,7 +109,7 @@ body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font-family:
 <div class="screen" id="titleScreen">
   <div class="card">
     <h1>Rizo Veloz <small>Corre, gira en bola y devuélvele el color al bosque</small></h1>
-    <div class="group"><b>Personaje</b><div class="opts" id="charOpts"></div></div>
+    <div class="group"><b>Personaje</b><div class="opts" id="charOpts"></div><p class="hint" id="charNote"></p></div>
     <div class="group"><b>Dificultad</b><div class="opts" id="diffOpts"></div></div>
     <div class="group"><b>Nivel</b><div class="levels" id="levelList"></div></div>
     <a class="link-btn" id="otherGame" href="../">Cambiar de juego: Pory y los Números</a>
@@ -140,11 +140,16 @@ const AIR_ACC = 720, SLOPE_G = 1000, ROLL_FRIC = 170, LOOP_MIN = 520;
 const P_W = 30, P_H = 46, BALL_R = 17;
 
 /* ---------- Personajes y dificultad ---------- */
+/* Cada personaje tiene su forma de ser y una habilidad propia */
 const CHARS = [
-  { name: 'Rizo', body: '#ff8fc7', dark: '#c84a86', belly: '#ffd6ea', hair: ['#ff2f92', '#ff8c1a', '#ffd23f', '#2fd4c4'] },
-  { name: 'Tambo', body: '#6fc8ff', dark: '#2f86c4', belly: '#d7f0ff', hair: ['#2f5bff', '#2fd4c4', '#b6ff5c', '#ffffff'] },
-  { name: 'Lila', body: '#c9a6ff', dark: '#7f4fd6', belly: '#efe4ff', hair: ['#8b2fd4', '#ff4fa3', '#ffd23f', '#ff8c1a'] },
+  { name: 'Rizo', role: 'la cantarina', ability: 'salta más alto', body: '#ffc2a6', dark: '#e0865f', belly: '#ffe3d4',
+    hair: ['#ff8a3d', '#ffc94a', '#ffd23f'], hairStyle: 'espiral', jump: 1.14, speed: 1, sing: true },
+  { name: 'Tambo', role: 'el serio y valiente', ability: 'corre más rápido y se llena de color', body: '#5fd3c6', dark: '#2f9a8f', belly: '#d0f5f0',
+    hair: ['#3b3fb8', '#5a60e0', '#7d86ff'], hairStyle: 'zigzag', jump: 1, speed: 1.15, gray: true },
+  { name: 'Lila', role: 'la aventurera', ability: 'planea con el pelo (mantén saltar)', body: '#c9b2ff', dark: '#9a7fd6', belly: '#efe4ff',
+    hair: ['#3fcf8f', '#5be3a8', '#b6ffd9'], hairStyle: 'resorte', jump: 1, speed: 1, glide: true },
 ];
+const CH = () => CHARS[charIdx];
 const DIFFS = [
   { label: 'Fácil', enemy: 0.6, loseGems: false, note: 'No pierdes brillos.' },
   { label: 'Normal', enemy: 1, loseGems: true, note: 'Si te golpean, se te caen los brillos.' },
@@ -387,7 +392,7 @@ const LEVELS = [
 
 /* ---------- Estado ---------- */
 let L = null, levelIdx = 0, TH = THEMES.bosque, state = 'title';
-let p = null, gems = 0, scattered = [], particles = [], clockT = 0, respawn = { x: 120 }, winT = 0;
+let p = null, gems = 0, collected = 0, scattered = [], particles = [], clockT = 0, respawn = { x: 120 }, winT = 0;
 let camX = 0, camY = 0, viewW = 800, viewH = 560, scale = 1, offY = 0, dpr = 1, time = 0;
 const isTouch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 
@@ -500,6 +505,7 @@ if (isTouch) $('hintText').textContent = 'Botones para correr y saltar. Abajo pa
 function renderMenu() {
   $('charOpts').innerHTML = CHARS.map((c, i) =>
     `<button class="opt${i === charIdx ? ' on' : ''}" data-c="${i}" aria-pressed="${i === charIdx}"><span class="dot" style="background:linear-gradient(135deg,${c.hair[0]},${c.hair[2]})"></span>${c.name}</button>`).join('');
+  $('charNote').textContent = `${CH().name}, ${CH().role}: ${CH().ability}.`;
   $('diffOpts').innerHTML = DIFFS.map((d, i) =>
     `<button class="opt${i === diffIdx ? ' on' : ''}" data-d="${i}" aria-pressed="${i === diffIdx}" title="${d.note}">${d.label}</button>`).join('');
   $('levelList').innerHTML = LEVELS.map((l, i) => {
@@ -531,7 +537,7 @@ $('chooseBtn').addEventListener('click', showMenu);
 
 function loadLevel(i) {
   levelIdx = i; TH = THEMES[LEVELS[i].theme]; L = makeLevel(LEVELS[i]);
-  p = newPlayer(120); respawn = { x: 120 }; gems = 0; scattered = []; particles = []; clockT = 0;
+  p = newPlayer(120); respawn = { x: 120 }; gems = 0; collected = 0; scattered = []; particles = []; clockT = 0;
   camX = 0; camY = Math.max(0, p.y - viewH * 0.6); updateHud();
 }
 function startGame(i) {
@@ -623,7 +629,8 @@ function updatePlayer(dt) {
       if (Math.abs(p.gsp) < 50) p.rolling = false;
     } else if (p.hurtT <= 0) {
       if (D) {
-        if (p.gsp === 0 || Math.sign(p.gsp) === D) { if (Math.abs(p.gsp) < TOP) p.gsp = Math.max(-TOP, Math.min(TOP, p.gsp + D * ACC * dt)); }
+        const top = TOP * CH().speed, acc = ACC * CH().speed;
+        if (p.gsp === 0 || Math.sign(p.gsp) === D) { if (Math.abs(p.gsp) < top) p.gsp = Math.max(-top, Math.min(top, p.gsp + D * acc * dt)); }
         else p.gsp += D * DEC * dt;
         p.face = D;
       } else {
@@ -636,7 +643,7 @@ function updatePlayer(dt) {
 
     if (input.jumpPressed && !p.crouch) {
       input.jumpPressed = false;
-      p.vx = p.gsp * Math.cos(p.a); p.vy = p.gsp * Math.sin(p.a) - JUMP;
+      p.vx = p.gsp * Math.cos(p.a); p.vy = p.gsp * Math.sin(p.a) - JUMP * CH().jump;
       p.onGround = false; p.plat = null; p.ball = true; p.rolling = false;
       sfx.jump();
     } else {
@@ -662,6 +669,9 @@ function updatePlayer(dt) {
     p.vx = Math.max(-MAXS, Math.min(MAXS, p.vx));
     const g = (!input.jump && p.vy < 0 && p.ball && p.springT <= 0) ? GRAV * 2.2 : GRAV;
     p.vy = Math.min(p.vy + g * dt, 1400);
+    // Lila planea: con saltar apretado, cae despacio
+    p.gliding = CH().glide && input.jump && p.vy > 0 && p.hurtT <= 0;
+    if (p.gliding) { p.vy = Math.min(p.vy, 150); p.ball = false; }
     const prevFeet = p.y;
     p.x += p.vx * dt; p.y += p.vy * dt;
     input.jumpPressed = false;
@@ -706,7 +716,11 @@ function update(dt) {
   for (const gm of L.gems) {
     if (gm.got) continue;
     const dx = gm.x - cx, dy = gm.y - cy;
-    if (dx * dx + dy * dy < 34 * 34) { gm.got = true; gems++; updateHud(); sfx.gem(); burst(gm.x, gm.y, ['#ffffff', '#ffe36e', '#ff9fd0'], 5, 'star'); }
+    if (dx * dx + dy * dy < 34 * 34) {
+      gm.got = true; gems++; collected++; updateHud(); sfx.gem(); burst(gm.x, gm.y, ['#ffffff', '#ffe36e', '#ff9fd0'], 5, 'star');
+      if (CH().sing && collected % 3 === 0) particles.push({ kind: 'note', x: p.x + 10, y: p.y - 70, vx: 30, vy: -160, life: 1, max: 1, c: '#ff2f92', r: 18, rot: 0 });
+      if (CH().gray && collected === 30) { burst(p.x, p.y - 40, CH().hair, 30, 'star'); sfx.check(); }
+    }
   }
   for (const s of scattered) {
     s.life -= dt; if (s.wait > 0) s.wait -= dt;
@@ -748,7 +762,7 @@ function update(dt) {
 
 function updateCommon(dt) {
   for (const q of particles) {
-    q.x += q.vx * dt; q.y += q.vy * dt; q.vy += (q.kind === 'conf' ? 80 : 700) * dt;
+    q.x += q.vx * dt; q.y += q.vy * dt; q.vy += (q.kind === 'conf' ? 80 : q.kind === 'note' ? 60 : 700) * dt;
     if (q.kind === 'conf') q.vx += Math.sin(time * 3 + q.rot) * 30 * dt;
     q.rot += dt * 6; q.life -= dt;
   }
@@ -989,54 +1003,165 @@ function drawEnemies() {
   }
 }
 
+function lerpColor(a, b, t) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ch = s => [(s >> 16) & 255, (s >> 8) & 255, s & 255];
+  const [r1, g1, b1] = ch(pa), [r2, g2, b2] = ch(pb);
+  const m = (x, y) => Math.round(x + (y - x) * t);
+  return `rgb(${m(r1, r2)},${m(g1, g2)},${m(b1, b2)})`;
+}
+/* Colores del personaje. Tambo empieza gris y se llena de color con cada brillo que junta. */
+function paletteOf(c) {
+  if (!c.gray) return { body: c.body, dark: c.dark, belly: c.belly, hair: c.hair };
+  const t = Math.min(1, collected / 30);
+  return {
+    body: lerpColor('#aab0c0', c.body, t), dark: lerpColor('#6f7488', c.dark, t), belly: lerpColor('#d9dce6', c.belly, t),
+    hair: c.hair.map((h, i) => lerpColor(['#8a8fa8', '#b5b9c8', '#d0d3dd'][i % 3], h, t)),
+  };
+}
+function moodOf(c, speed) {
+  if (state === 'win') return 'fiesta';
+  if (p.hurtT > 0 || p.inv > 1.5) return 'ay';
+  if (c.gray && collected < 15) return 'serio';
+  if (speed > 720) return 'veloz';
+  return 'feliz';
+}
+
 function drawPlayer() {
-  const c = CHARS[charIdx];
+  const c = CHARS[charIdx], pal = paletteOf(c);
   ctx.save();
-  if (p.inv > 0 && Math.floor(p.inv * 14) % 2 === 0) ctx.globalAlpha = 0.4;
+  if (p.inv > 0 && state !== 'win' && Math.floor(p.inv * 14) % 2 === 0) ctx.globalAlpha = 0.4;
   ctx.translate(p.x, p.y);
+  ctx.scale(1.2, 1.2); // un poco más grandes en pantalla, sin cambiar el choque
   const ballMode = p.ball || p.rolling || (p.crouch && p.dash > 0.2);
   if (ballMode) {
     ctx.translate(0, -BALL_R);
-    const sp = p.onGround ? p.run * 0.9 : p.spin;
-    ctx.rotate(sp * (p.face || 1));
-    ctx.fillStyle = c.body; circle(0, 0, BALL_R);
-    for (let i = 0; i < 4; i++) {
-      ctx.strokeStyle = c.hair[i]; ctx.lineWidth = 6; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.arc(0, 0, BALL_R - 3 - i * 3, i * 1.57, i * 1.57 + 2.6); ctx.stroke();
+    ctx.rotate((p.onGround ? p.run * 0.9 : p.spin) * (p.face || 1));
+    ctx.fillStyle = pal.body; circle(0, 0, BALL_R);
+    for (let i = 0; i < 3; i++) {
+      ctx.strokeStyle = pal.hair[i]; ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(0, 0, BALL_R - 3 - i * 4, i * 2.1, i * 2.1 + 2.8); ctx.stroke();
     }
-    ctx.fillStyle = 'rgba(255,255,255,.6)'; circle(-6, -7, 4);
+    ctx.fillStyle = 'rgba(255,255,255,.65)'; circle(-6, -7, 4);
     if (p.crouch && p.dash > 0.2) { ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(0, 0, BALL_R + 6 + k * 5, 0, Math.PI * 2); ctx.stroke(); } }
-  } else {
-    ctx.rotate(p.onGround || p.mode === 'loop' ? p.a : 0);
-    ctx.scale(p.face || 1, 1);
-    const speed = Math.abs(p.mode === 'loop' ? p.gsp : p.onGround ? p.gsp : p.vx);
-    // Piernas: a mucha velocidad se vuelven un remolino
-    if (p.onGround || p.mode === 'loop') {
-      if (speed > 500) { ctx.strokeStyle = c.dark; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(2, -6, 12, 6, 0, 0, Math.PI * 2); ctx.stroke(); }
-      else { const s1 = Math.sin(p.run * 2.2) * Math.min(1, speed / 150); ctx.fillStyle = c.dark; oval(-6 + s1 * 6, -3, 7, 4); oval(6 - s1 * 6, -3, 7, 4); }
-    } else { ctx.fillStyle = c.dark; oval(-7, -2, 7, 4, 0.4); oval(7, -4, 7, 4, -0.4); }
-    // Pelo alto que se mueve con la velocidad
-    const lean = -Math.min(1, speed / 700) * 26 + Math.sin(time * 3) * 2;
-    const grad = ctx.createLinearGradient(0, -24, lean, -88);
-    c.hair.forEach((h, i) => grad.addColorStop(i / (c.hair.length - 1), h));
-    ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.moveTo(-13, -28);
-    ctx.bezierCurveTo(-20, -50, lean - 18, -70, lean, -90);
-    ctx.bezierCurveTo(lean + 18, -70, 18, -50, 13, -28); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(-4, -32); ctx.quadraticCurveTo(lean * 0.6 - 6, -60, lean - 2, -82); ctx.stroke();
-    // Cuerpo
-    ctx.fillStyle = c.body; oval(0, -20, 16, 17);
-    ctx.fillStyle = c.belly; oval(3, -15, 9, 9);
-    ctx.fillStyle = c.body; oval(14, -18, 5, 4, 0.5);
-    // Cara
-    ctx.fillStyle = '#fff'; oval(5, -25, 5, 6.5); oval(13, -25, 4.5, 6);
-    ctx.fillStyle = '#2a1f4f'; circle(6.5, -24, 2.6); circle(14, -24, 2.4);
-    ctx.fillStyle = '#fff'; circle(7.3, -25.5, 0.9); circle(14.8, -25.5, 0.9);
-    ctx.fillStyle = 'rgba(255,90,150,.55)'; circle(2, -17, 3); circle(16, -17, 2.5);
-    ctx.strokeStyle = '#2a1f4f'; ctx.lineWidth = 2; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.arc(10, -18, 4, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    ctx.restore();
+    return;
   }
+  const speed = Math.abs(p.mode === 'loop' ? p.gsp : p.onGround ? p.gsp : p.vx);
+  const mood = moodOf(c, speed);
+  // Baile al ganar: rebote y giro
+  if (state === 'win') { ctx.translate(0, -Math.abs(Math.sin(winT * 6)) * 14); ctx.rotate(Math.sin(winT * 6) * 0.15); }
+  else ctx.rotate(p.onGround || p.mode === 'loop' ? p.a : 0);
+  ctx.scale(p.face || 1, 1);
+
+  // Piernas
+  if (p.onGround || p.mode === 'loop' || state === 'win') {
+    if (speed > 520 && state !== 'win') { ctx.strokeStyle = pal.dark; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(2, -6, 13, 6, 0, 0, Math.PI * 2); ctx.stroke(); }
+    else { const s1 = Math.sin(p.run * 2.2) * Math.min(1, speed / 150); ctx.fillStyle = pal.dark; oval(-6 + s1 * 6, -3, 7, 4); oval(6 - s1 * 6, -3, 7, 4); }
+  } else { ctx.fillStyle = pal.dark; oval(-7, -2, 7, 4, 0.4); oval(7, -4, 7, 4, -0.4); }
+
+  // Pelo según el personaje: espiral (Rizo), zigzag (Tambo) o resorte (Lila). Se estira al subir y se aplasta al caer.
+  const air = !(p.onGround || p.mode === 'loop');
+  const stretch = air ? Math.max(0.82, Math.min(1.25, 1 - p.vy / 2600)) : 1 + Math.sin(time * 4) * 0.03;
+  const lean = (state === 'win' ? Math.sin(winT * 6) * 10 : -Math.min(1, speed / 700) * 24) + Math.sin(time * 3) * 2;
+  const gliding = p.gliding && air;
+  const H = 46 * stretch, ty = -32 - H;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (c.hairStyle === 'espiral') {
+    ctx.strokeStyle = pal.hair[0]; ctx.lineWidth = 15;
+    ctx.beginPath(); ctx.moveTo(-2, -30);
+    ctx.bezierCurveTo(-16, -32 - H * 0.5, lean - 16, ty - 4, lean + 2, ty - 6);
+    ctx.bezierCurveTo(lean + 18, ty - 8, lean + 18, ty + 12, lean + 5, ty + 10);
+    ctx.bezierCurveTo(lean - 4, ty + 8, lean - 2, ty - 1, lean + 5, ty + 1);
+    ctx.stroke();
+    ctx.strokeStyle = pal.hair[1]; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(-4, -34);
+    ctx.bezierCurveTo(-14, -32 - H * 0.5, lean - 13, ty - 2, lean + 2, ty - 4); ctx.stroke();
+    starPath(5, -37, 6.5, 0.2); ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.strokeStyle = '#c99a00'; ctx.lineWidth = 1.2; ctx.stroke();
+    if (c.sing && state !== 'win') { ctx.fillStyle = pal.hair[2]; circle(lean + 5, ty + 1, 2.5); }
+  } else if (c.hairStyle === 'zigzag') {
+    const P = (fx, fy, xo) => [xo + lean * fx, -30 - H * fy];
+    const pts = [[-12, -30], P(0.3, 0.45, -16), P(0.5, 0.38, -6), P(0.7, 0.8, -9), P(0.8, 0.6, 1), P(1, 1, 0), P(0.8, 0.62, 8), P(0.6, 0.78, 16), P(0.4, 0.36, 12), P(0.2, 0.32, 19), [12, -30]];
+    ctx.fillStyle = pal.hair[0]; ctx.strokeStyle = pal.dark; ctx.lineWidth = 1.5;
+    ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = pal.hair[2]; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(-4, -34); ctx.lineTo(-9 + lean * 0.5, -30 - H * 0.42); ctx.lineTo(-3 + lean * 0.6, -30 - H * 0.5); ctx.lineTo(-6 + lean * 0.7, -30 - H * 0.74); ctx.stroke();
+  } else {
+    const wob = gliding ? 1.7 : 1, n = 28;
+    const pt = i => { const t = i / n; return [lean * t + Math.sin(t * Math.PI * 5 + time * 2) * 8 * wob * (0.4 + t * 0.6), -30 - H * 0.9 * t]; };
+    for (const [w, col] of [[9, pal.hair[0]], [3, pal.hair[2]]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = w;
+      ctx.beginPath(); for (let i = 0; i <= n; i++) { const [x, y] = pt(i); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+    }
+    const [tx, tyy] = pt(n), pr = gliding ? 15 : 10;
+    ctx.fillStyle = pal.hair[0]; oval(tx, tyy - pr * 0.6, pr * (gliding ? 1.5 : 1), pr * (gliding ? 0.7 : 1));
+    ctx.fillStyle = pal.hair[2]; circle(tx - pr * 0.35, tyy - pr, pr * 0.3);
+  }
+  // Orejitas redondas
+  ctx.fillStyle = pal.body; circle(-15, -30, 5); circle(15, -30, 5);
+  ctx.fillStyle = pal.dark; circle(-15, -30, 2.2); circle(15, -30, 2.2);
+
+  // Cuerpo con brazos
+  ctx.fillStyle = pal.body; oval(0, -20, 16, 17);
+  ctx.fillStyle = pal.belly; oval(3, -14, 9, 9);
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; for (let k = 0; k < 4; k++) circle(-8 + (k % 2) * 6, -26 + Math.floor(k / 2) * 8, 1.6);
+  ctx.strokeStyle = pal.body; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath();
+  if (mood === 'fiesta' || gliding) { ctx.moveTo(-12, -26); ctx.lineTo(-20, -40); ctx.moveTo(12, -26); ctx.lineTo(20, -40); }
+  else if (mood === 'veloz') { ctx.moveTo(-12, -20); ctx.lineTo(-22, -14); ctx.moveTo(12, -20); ctx.lineTo(4, -12); }
+  else { const sw = Math.sin(p.run * 2.2) * 4; ctx.moveTo(-13, -20); ctx.lineTo(-18, -12 + sw); ctx.moveTo(13, -20); ctx.lineTo(18, -12 - sw); }
+  ctx.stroke();
+
+  // Accesorio de cada personaje
+  if (c.hairStyle === 'espiral') {
+    const flap = Math.sin(time * 10) * 3 - Math.min(1, speed / 700) * 6;
+    ctx.fillStyle = '#2fd4c4';
+    ctx.beginPath(); ctx.moveTo(-12, -9); ctx.lineTo(-24 + flap, -6); ctx.lineTo(-26 + flap, 2); ctx.lineTo(-10, -3); ctx.closePath(); ctx.fill();
+    rr(-15, -11, 30, 7, 3.5); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    ctx.beginPath(); for (let k = -10; k <= 10; k += 6) { ctx.moveTo(k, -11); ctx.lineTo(k, -4); } ctx.stroke();
+  } else if (c.hairStyle === 'zigzag') {
+    const red = c.gray ? lerpColor('#9a9aa8', '#e8303a', Math.min(1, collected / 30)) : '#e8303a';
+    ctx.strokeStyle = red; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(0, -26, 17, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+    ctx.fillStyle = red; rr(-21, -32, 8, 13, 4); ctx.fill(); rr(13, -32, 8, 13, 4); ctx.fill();
+  } else {
+    ctx.fillStyle = '#ff8c1a'; rr(-21, -27, 9, 17, 3); ctx.fill();
+    ctx.fillStyle = '#3cb8f0'; rr(-11, -16, 22, 13, 5); ctx.fill();
+    ctx.strokeStyle = '#3cb8f0'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-8, -16); ctx.lineTo(-10, -26); ctx.moveTo(8, -16); ctx.lineTo(10, -26); ctx.stroke();
+    ctx.fillStyle = '#ffd23f'; circle(-8, -15, 1.8); circle(8, -15, 1.8);
+  }
+
+  // Cara según el ánimo
+  const blink = (Math.floor(time * 10) % 37) === 0;
+  const ink = '#2a1f4f';
+  if (mood === 'fiesta' || blink) {
+    ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(5, -24, 4, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    ctx.beginPath(); ctx.arc(13.5, -24, 3.6, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+  } else {
+    const big = mood === 'ay' ? 1.2 : 1;
+    ctx.fillStyle = '#fff'; oval(5, -25, 5.5 * big, 7 * big); oval(13.5, -25, 5 * big, 6.5 * big);
+    const px = mood === 'ay' ? 0 : 1.5;
+    ctx.fillStyle = ink; circle(5 + px, -24, 2.8); circle(13.5 + px, -24, 2.6);
+    ctx.fillStyle = '#fff'; circle(6 + px, -25.6, 1); circle(14.4 + px, -25.6, 1);
+    if (!c.gray) { ctx.strokeStyle = ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(1, -31); ctx.lineTo(-1, -33); ctx.moveTo(3.5, -32); ctx.lineTo(3, -34.5); ctx.stroke(); }
+  }
+  if (mood === 'serio' || mood === 'veloz' || c.gray) {
+    ctx.strokeStyle = ink; ctx.lineWidth = c.gray ? 3 : 2.2;
+    const tilt = mood === 'serio' ? 2 : mood === 'veloz' ? 1.5 : -0.5;
+    ctx.beginPath(); ctx.moveTo(1, -33 + tilt); ctx.lineTo(9, -33 - tilt * 0.4); ctx.moveTo(10, -33 - tilt * 0.4); ctx.lineTo(17, -33 + tilt); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255,90,150,.5)'; circle(1.5, -17, 3); circle(16.5, -17, 2.6);
+  if (c.glide) { ctx.fillStyle = 'rgba(122,60,40,.45)'; circle(0, -18, 0.9); circle(2.5, -16.5, 0.9); circle(16, -18, 0.9); }
+  ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  ctx.beginPath();
+  if (mood === 'ay') { ctx.fillStyle = ink; oval(10, -16, 3, 3.6); }
+  else if (mood === 'serio') { ctx.moveTo(7, -16.5); ctx.lineTo(13, -16.5); ctx.stroke(); }
+  else if (mood === 'fiesta' || mood === 'veloz') {
+    ctx.fillStyle = '#b8325f'; ctx.moveTo(5, -18); ctx.quadraticCurveTo(10, -10, 15, -18); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else { ctx.arc(10, -18.5, 4.2, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); }
   ctx.restore();
 }
 
@@ -1044,6 +1169,7 @@ function drawParticles() {
   for (const q of particles) {
     ctx.globalAlpha = Math.max(0, Math.min(1, q.life / q.max * 1.5)); ctx.fillStyle = q.c;
     if (q.kind === 'star') { starPath(q.x, q.y, q.r * 1.6, q.rot); ctx.fill(); }
+    else if (q.kind === 'note') { ctx.font = `700 ${q.r * 1.4}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('♪', q.x + Math.sin(q.life * 9) * 6, q.y); }
     else if (q.kind === 'conf') { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.fillRect(-5, -3, 10, 6); ctx.restore(); }
     else circle(q.x, q.y, q.r);
   }
